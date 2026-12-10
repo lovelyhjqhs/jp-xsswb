@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="${JP_WIKI_ROOT:-/www/wwwroot/jp.classout.asia}"
+NODE_BIN="${JP_WIKI_NODE_BIN:-/www/server/nodejs/v26.15.0/bin/node}"
+PID_FILE="/www/server/nodejs/vhost/pids/jp_classout_asia.pid"
+LOG_FILE="/www/wwwlogs/nodejs/jp_classout_asia.log"
+
+mkdir -p "$(dirname "$PID_FILE")" "$(dirname "$LOG_FILE")"
+touch "$LOG_FILE"
+chown www:www "$LOG_FILE"
+
+if [[ -f "$PID_FILE" ]]; then
+  old_pid="$(cat "$PID_FILE" 2>/dev/null || true)"
+  if [[ "$old_pid" =~ ^[0-9]+$ ]] && kill -0 "$old_pid" 2>/dev/null; then
+    kill "$old_pid"
+    for _ in {1..20}; do
+      kill -0 "$old_pid" 2>/dev/null || break
+      sleep 0.25
+    done
+  fi
+fi
+
+node_pid="$(
+  runuser -u www -- bash -c \
+    "cd '$ROOT/backend' && nohup '$NODE_BIN' --env-file=.env src/server.js >> '$LOG_FILE' 2>&1 & echo \$!"
+)"
+echo "$node_pid" > "$PID_FILE"
+chown www:www "$PID_FILE"
+
+for _ in {1..30}; do
+  if curl -fsS --max-time 2 http://127.0.0.1:3001/api/health >/dev/null 2>&1; then
+    echo "JP Wiki backend is healthy on port 3001 (PID $node_pid)"
+    exit 0
+  fi
+  sleep 1
+done
+
+tail -80 "$LOG_FILE" >&2
+exit 1
