@@ -28,6 +28,8 @@ backups/
 *.log
 npm-debug.log*
 pnpm-debug.log*
+__pycache__/
+*.py[cod]
 
 # 编辑器 / 系统
 .vscode/*
