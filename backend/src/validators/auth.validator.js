@@ -45,6 +45,22 @@ export const adminLoginSchema = z.object({
     .refine((value) => Buffer.byteLength(value, 'utf8') <= 72, '密码长度超出支持范围'),
 });
 
+export const adminAccountSchema = z
+  .object({
+    currentPassword: z.string({ error: '请输入当前密码' }).min(1, '请输入当前密码').max(200),
+    studentNo: z.string({ error: '请输入管理员账号' }).trim().min(1, '请输入管理员账号').max(80),
+    newPassword: z
+      .string({ error: '请输入新密码' })
+      .refine((value) => {
+        const bytes = Buffer.byteLength(value, 'utf8');
+        return bytes >= 16 && bytes <= 72;
+      }, '管理员密码需为 16-72 个 UTF-8 字节'),
+  })
+  .refine((data) => data.currentPassword !== data.newPassword, {
+    message: '新密码不能与当前密码相同',
+    path: ['newPassword'],
+  });
+
 export const changePasswordSchema = z
   .object({
     oldPassword: z.string({ error: '请输入原密码' }).min(1, '请输入原密码'),

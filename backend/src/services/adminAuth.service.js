@@ -1,7 +1,7 @@
 import { prisma } from '../db/prisma.js';
-import { DUMMY_HASH, verifyPassword } from '../utils/password.js';
+import { DUMMY_HASH, hashPassword, verifyPassword } from '../utils/password.js';
 import { ApiError, CODE } from '../utils/response.js';
-import { createAdminSession } from './adminSession.service.js';
+import { createAdminSession, revokeAllAdminSessions } from './adminSession.service.js';
 import { logAudit } from './audit.service.js';
 
 export async function loginAdmin({ studentNo, password, context = {} }) {
@@ -31,4 +31,47 @@ export async function loginAdmin({ studentNo, password, context = {} }) {
   await logAudit({ adminId: admin.id, action: 'admin.login', targetType: 'admin_auth', targetId: admin.id });
 
   return { admin: updated, ...session };
+}
+
+export async function updateAdminAccount({ adminId, currentPassword, studentNo, newPassword }) {
+  const admin = await prisma.user.findUnique({
+    where: { id: adminId },
+    select: { id: true, studentNo: true, name: true, role: true, status: true, passwordHash: true },
+  });
+  if (!admin || admin.role !== 'admin' || admin.status !== 'active') {
+    throw ApiError.unauthorized('管理员账号无效，请重新登录');
+  }
+  if (!await verifyPassword(currentPassword, admin.passwordHash)) {
+    throw ApiError.unauthorized('当前密码不正确');
+  }
+
+  const occupied = await prisma.user.findUnique({ where: { studentNo }, select: { id: true } });
+  if (occupied && occupied.id !== adminId) {
+    throw ApiError.conflict('该管理员账号已被占用');
+  }
+
+  let updated;
+  try {
+    updated = await prisma.user.update({
+      where: { id: adminId },
+      data: {
+        studentNo,
+        passwordHash: await hashPassword(newPassword),
+      },
+      select: { id: true, studentNo: true, name: true, role: true, status: true },
+    });
+  } catch (error) {
+    if (error.code === 'P2002') throw ApiError.conflict('该管理员账号已被占用');
+    throw error;
+  }
+
+  await revokeAllAdminSessions(adminId);
+  await logAudit({
+    adminId,
+    action: 'admin.account.update',
+    targetType: 'admin_auth',
+    targetId: adminId,
+    detail: { fromStudentNo: admin.studentNo, toStudentNo: studentNo },
+  });
+  return { admin: updated, reLoginRequired: true };
 }

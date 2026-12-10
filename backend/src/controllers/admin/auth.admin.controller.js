@@ -41,6 +41,16 @@ export async function me(req, res) {
   return success(res, { admin: publicAdmin(session.admin), expiresAt: session.expiresAt });
 }
 
+export async function updateAccount(req, res) {
+  const data = await adminAuthService.updateAdminAccount({
+    adminId: req.user.id,
+    currentPassword: req.body.currentPassword,
+    studentNo: req.body.studentNo,
+    newPassword: req.body.newPassword,
+  });
+  return success(res, data, '管理员账号和密码已更新，请重新登录');
+}
+
 export async function logout(req, res) {
   const cookies = parseCookies(req.headers.cookie);
   await revokeAdminSession(cookies[ADMIN_SESSION_COOKIE], req.user?.id ?? null);

@@ -51,7 +51,7 @@ import {
   adminItemMatchDecisionSchema,
   adminItemManualMatchSchema,
 } from '../validators/admin.validator.js';
-import { adminLoginSchema } from '../validators/auth.validator.js';
+import { adminAccountSchema, adminLoginSchema } from '../validators/auth.validator.js';
 import { loginRateLimit } from '../middlewares/loginRateLimit.js';
 
 const router = Router();
@@ -63,6 +63,7 @@ router.post('/auth/logout', adminSessionRequired, adminAuth.logout);
 
 // 所有 /api/admin/* 统一要求：已登录 + 管理员
 router.use(adminSessionRequired);
+router.put('/auth/account', validateBody(adminAccountSchema), adminAuth.updateAccount);
 
 // ---------- 数据概览 ----------
 router.get('/stats', overview.stats);
