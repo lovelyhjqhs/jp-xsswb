@@ -21,10 +21,12 @@ if [[ -f "$PID_FILE" ]]; then
   fi
 fi
 
-node_pid="$(
-  runuser -u www -- bash -c \
-    "cd '$ROOT/backend' && nohup '$NODE_BIN' --env-file=.env src/server.js >> '$LOG_FILE' 2>&1 & echo \$!"
-)"
+run_uid="$(id -u www)"
+run_gid="$(id -g www)"
+cd "$ROOT/backend"
+nohup setpriv --reuid="$run_uid" --regid="$run_gid" --init-groups \
+  "$NODE_BIN" --env-file=.env src/server.js >> "$LOG_FILE" 2>&1 &
+node_pid="$!"
 echo "$node_pid" > "$PID_FILE"
 chown www:www "$PID_FILE"
 
