@@ -19,6 +19,7 @@ const routes = [
   { path: '/mailbox', name: 'mailbox', component: () => import('../views/public/MailboxView.vue'), meta: { title: '学生信箱' } },
   { path: '/mailbox/submit', name: 'mailbox-submit', component: () => import('../views/public/PublicSubmitView.vue'), meta: { title: '写信给我们' } },
   { path: '/mailbox/query', name: 'mailbox-query', component: () => import('../views/public/QueryView.vue'), meta: { title: '查询处理状态' } },
+  { path: '/query', name: 'submission-query', component: () => import('../views/public/QueryView.vue'), meta: { title: '查询处理进度' } },
   { path: '/admin/login', name: 'admin-login', component: () => import('../views/AdminLoginView.vue'), meta: { title: '管理员登录' } },
   {
     path: '/admin',

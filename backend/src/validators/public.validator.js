@@ -56,10 +56,30 @@ export const mailboxQuerySchema = z
     if (v.dateFrom && v.dateTo && v.dateFrom > v.dateTo) ctx.addIssue({ code: 'custom', path: ['dateTo'], message: '结束日期不能早于开始日期' });
   });
 
-export const queryStatusSchema = z.object({
-  queryNo: z.string().trim().regex(/^JP-[A-Z0-9-]{8,29}$/, '查询编号格式不正确'),
-  queryCredential: z.string().trim().min(8).max(256),
-});
+const queryCodePattern = /^JP-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
+
+export const queryStatusSchema = z
+  .object({
+    queryCode: optional(
+      z
+        .string()
+        .transform((value) => value.trim().toUpperCase().replace(/\s+/g, ''))
+        .pipe(z.string().regex(queryCodePattern, '查询码格式不正确')),
+    ),
+    // 兼容旧版页面和已发出的回执。
+    queryNo: optional(z.string().trim().regex(/^JP-[A-Z0-9-]{8,29}$/, '查询编号格式不正确')),
+    queryCredential: optional(z.string().trim().min(8).max(256)),
+  })
+  .superRefine((value, ctx) => {
+    if (value.queryCode) return;
+    if (!value.queryNo) {
+      ctx.addIssue({ code: 'custom', path: ['queryCode'], message: '请输入查询码' });
+      return;
+    }
+    if (!value.queryCredential) {
+      ctx.addIssue({ code: 'custom', path: ['queryCredential'], message: '使用旧版查询编号时还需填写查询凭证' });
+    }
+  });
 
 const CONTACT_TYPES = ['wechat', 'qq', 'phone', 'other'];
 const submissionMode = z.enum(['anonymous', 'signed'], { error: '提交方式不合法' });

@@ -55,21 +55,25 @@ describe('游客投稿', () => {
     expect(saved).toEqual(expect.objectContaining({ className: '高一（1）班', name: '李同学', status: 'pending_review' }));
   });
 
-  it('查询状态必须同时提供正确的编号和凭证', async () => {
+  it('使用短查询码查询状态，并兼容旧版编号和凭证', async () => {
     const submitted = await submit('/api/public/canteen-feedback', {
       submitMode: 'anonymous',
       content: '请增加低糖饮品选项。',
     }, { key: 'canteen-query-001' });
     const receipt = submitted.body.data;
 
-    const valid = await api().post('/api/public/query/status').send({ queryNo: receipt.queryNo, queryCredential: receipt.queryCredential });
+    expect(receipt.queryCode).toMatch(/^JP-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    expect(receipt.queryCode).toBe(receipt.queryNo);
+
+    const valid = await api().post('/api/public/query/status').send({ queryCode: receipt.queryCode });
     expect(valid.status).toBe(200);
     expect(valid.body.data).toEqual(expect.objectContaining({ queryNo: receipt.queryNo, status: 'pending_review' }));
 
-    const invalidCredential = await api().post('/api/public/query/status').send({ queryNo: receipt.queryNo, queryCredential: 'wrong-credential-000000' });
-    expect(invalidCredential.status).toBe(404);
-    const invalidNo = await api().post('/api/public/query/status').send({ queryNo: 'JP-0000000000000000000000000000', queryCredential: receipt.queryCredential });
-    expect(invalidNo.status).toBe(404);
+    const invalidCode = await api().post('/api/public/query/status').send({ queryCode: 'JP-AAAA-BBBB-CCCC' });
+    expect(invalidCode.status).toBe(404);
+
+    const legacy = await api().post('/api/public/query/status').send({ queryNo: receipt.queryNo, queryCredential: receipt.queryCredential });
+    expect(legacy.status).toBe(200);
   });
 
   it('查询凭证过期后返回明确的 410，不删除原投稿记录', async () => {
@@ -84,8 +88,7 @@ describe('游客投稿', () => {
     });
 
     const response = await api().post('/api/public/query/status').send({
-      queryNo: receipt.queryNo,
-      queryCredential: receipt.queryCredential,
+      queryCode: receipt.queryCode,
     });
     expect(response.status).toBe(410);
     expect(response.body.message).toContain('过期');
@@ -99,7 +102,7 @@ describe('游客投稿', () => {
 
     expect(first.status).toBe(201);
     expect(second.status).toBe(201);
-    expect(second.body.data).toEqual(expect.objectContaining({ duplicate: true, queryNo: first.body.data.queryNo, queryCredential: first.body.data.queryCredential }));
+    expect(second.body.data).toEqual(expect.objectContaining({ duplicate: true, queryNo: first.body.data.queryNo, queryCode: first.body.data.queryCode }));
     expect(await prisma.canteenFeedback.count()).toBe(1);
   });
 

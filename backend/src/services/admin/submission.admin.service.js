@@ -115,29 +115,44 @@ export async function changeSubmission({ type, id, action, adminId, reason, repl
     throw new ApiError(CODE.CONFLICT, `当前状态「${currentStatus}」不能执行该操作`, 409);
   }
   if (action === 'reject' && (!reason || reason.trim().length < 2)) throw ApiError.badRequest('驳回必须填写原因');
+  const studentReply = typeof reply === 'string' ? reply.trim() : undefined;
   const data = { status: nextStatus };
   if (action === 'restore') {
     data.deletedAt = null;
     if (type !== 'lost_found_inquiry') data.publicAllowed = false;
   }
-  if (action === 'reject') data[type === 'lost_found_item' ? 'rejectReason' : 'internalNote'] = reason.trim();
-  if (action === 'process' && type !== 'lost_found_item') { data.processedAt = new Date(); if (reply !== undefined) data.adminReply = reply || null; }
+  if (action === 'reject') {
+    if (type === 'lost_found_item') data.rejectReason = reason.trim();
+    else {
+      data.internalNote = reason.trim();
+      // 驳回原因必须让投稿人能看到；内部备注仍保留同一份说明供后台查询。
+      data.adminReply = reason.trim();
+    }
+  }
+  if (action === 'approve' && type !== 'lost_found_item') {
+    data.adminReply = studentReply || null;
+  }
+  if (action === 'process' && type !== 'lost_found_item') {
+    data.processedAt = new Date();
+    data.adminReply = studentReply || null;
+  }
   if (publicContent !== undefined && (type === 'canteen_feedback' || type === 'mailbox')) {
     data.publicContent = publicContent || null;
   }
   if (action === 'approve') {
     if (type === 'mailbox' || type === 'canteen_feedback') {
-      data.publicAllowed = publicAllowed === undefined ? Boolean(existing.publicAllowed) : Boolean(publicAllowed);
+      // 学生没有勾选公开意愿时，管理员不能代替学生授权公开。
+      data.publicAllowed = Boolean(existing.publicAllowed && (publicAllowed === undefined || publicAllowed));
+      if (!data.publicAllowed) data.publicContent = null;
     }
     if (type === 'lost_found_item') data.publicAllowed = true;
-    if (type !== 'lost_found_item' && !data.publicAllowed && publicContent === undefined) data.publicContent = null;
   }
   if (action === 'archive' && type !== 'lost_found_inquiry') data.publicAllowed = false;
   const resultSelect = type === 'lost_found_item'
     ? { id: true, status: true, publicAllowed: true, queryNo: true }
     : type === 'lost_found_inquiry'
-      ? { id: true, status: true, queryNo: true, processedAt: true }
-      : { id: true, status: true, publicAllowed: true, publicContent: true, queryNo: true, processedAt: true };
+      ? { id: true, status: true, queryNo: true, processedAt: true, adminReply: true }
+      : { id: true, status: true, publicAllowed: true, publicContent: true, queryNo: true, processedAt: true, adminReply: true };
   const updated = await model.update({ where: { id }, data, select: resultSelect });
   await logAudit({ adminId, action: `public.${type}.${action}`, targetType: config.targetType, targetId: id, detail: { from: currentStatus, to: nextStatus } });
   return { ...updated, status: type === 'lost_found_item' ? (ITEM_STATUS_TO_SUBMISSION[updated.status] || updated.status) : updated.status, type, action };

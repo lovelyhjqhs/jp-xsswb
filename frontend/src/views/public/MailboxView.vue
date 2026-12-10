@@ -17,10 +17,10 @@ onMounted(() => { load(); loadCategories(); });
   <div class="page public-page public-section-page">
     <header class="public-section-heading">
       <h1>学生信箱</h1>
-      <p>匿名或署名，向学校管理和部门建设提出意见。</p>
+      <p>“你的心声，我们传达。”同学们在日常学习生活中，难免遇到一些不便当面诉说的问题、需要反馈的建议，或是希望被听见的心声。为畅通学生与校方之间的沟通渠道，学生事务部设立“学生信箱”，为同学们提供一个便捷、安心的表达入口。学生事务部将定期收集、整理来信，及时转达并跟进反馈，让每一个声音都被认真对待。</p>
       <div class="heading-actions">
         <el-button type="primary" @click="router.push('/mailbox/submit')">写信给我们</el-button>
-        <el-button @click="router.push('/mailbox/query')">查询处理状态</el-button>
+        <el-button @click="router.push('/query')">查询处理状态</el-button>
       </div>
     </header>
 
@@ -53,6 +53,7 @@ onMounted(() => { load(); loadCategories(); });
 <style scoped>
 .public-page { max-width: var(--content-max); }
 
+.public-section-heading > p { max-width: 820px; }
 .heading-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
 .heading-actions :deep(.el-button + .el-button) { margin-left: 0; }
 

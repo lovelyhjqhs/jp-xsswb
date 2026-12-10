@@ -37,9 +37,9 @@ const cards = computed(() => {
       hint: `已找回 ${stats.value.resolvedItems} / 流转中 ${stats.value.openItems + stats.value.resolvedItems}`,
     },
     {
-      label: '用户数',
-      value: stats.value.totalUsers,
-      hint: `其中禁用 ${stats.value.bannedUsers} 人`,
+      label: '管理员数',
+      value: stats.value.totalAdmins,
+      hint: `其中禁用 ${stats.value.disabledAdmins} 人 · 游客无需账号`,
     },
     {
       label: '待处理举报',

@@ -51,7 +51,7 @@ onMounted(() => { load(1); loadCategories(); });
   <div class="page public-page public-section-page">
     <header class="public-section-heading">
       <h1>失物招领</h1>
-      <p>按区域、物品类型、编号和特征，查找公开登记。</p>
+      <p>“你的失物，我们拾守。”丢东西是同学们日常生活中常见的困扰。学生事务部发现，原有的失物招领处缺乏长期细致的管理，且推广力度不足。为优化失物领取与管理规则，学生事务部在挹芬楼1楼西门楼梯肚处设立了新的失物招领处，让同学们知道失物有处可寻。</p>
       <div class="heading-actions">
         <el-button type="primary" @click="router.push('/lost-found/found')">拾物登记</el-button>
         <el-button @click="router.push('/lost-found/report')">报失登记</el-button>
@@ -143,6 +143,7 @@ onMounted(() => { load(1); loadCategories(); });
 <style scoped>
 .public-page { max-width: var(--content-max); }
 
+.public-section-heading > p { max-width: 820px; }
 .heading-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
 .heading-actions :deep(.el-button + .el-button) { margin-left: 0; }
 

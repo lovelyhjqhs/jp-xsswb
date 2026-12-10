@@ -1,8 +1,9 @@
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import {
+  listPublicCategories,
   submitCanteenFeedback,
   submitLostFoundInquiry,
   submitLostFoundItem,
@@ -17,6 +18,7 @@ const receipt = ref(null);
 const attachments = ref([]);
 const lastPayload = ref(null);
 const idempotencyKey = ref('');
+const categories = ref([]);
 
 const kind = computed(() => {
   if (route.path.startsWith('/canteen')) return 'canteen';
@@ -59,6 +61,48 @@ const isLost = computed(() => kind.value === 'lost');
 const maxAttachments = 3;
 const maxAttachmentBytes = 5 * 1024 * 1024;
 const allowedAttachmentTypes = ['image/jpeg', 'image/png', 'image/webp'];
+const receiptCode = computed(() => receipt.value?.queryCode || receipt.value?.queryNo || '');
+
+async function loadCategories() {
+  const categoryKind = kind.value === 'mailbox' ? 'mailbox' : (kind.value === 'lost' ? 'lost_found' : null);
+  if (!categoryKind) {
+    categories.value = [];
+    return;
+  }
+  try {
+    categories.value = await listPublicCategories(categoryKind);
+  } catch {
+    categories.value = [];
+  }
+}
+
+onMounted(loadCategories);
+watch(kind, () => {
+  form.categoryId = '';
+  loadCategories();
+});
+
+async function copyReceiptCode() {
+  const text = receiptCode.value;
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const input = document.createElement('textarea');
+    input.value = text;
+    input.style.position = 'fixed';
+    input.style.opacity = '0';
+    document.body.appendChild(input);
+    input.select();
+    document.execCommand('copy');
+    input.remove();
+  }
+  ElMessage.success('查询码已复制');
+}
+
+function openQuery() {
+  router.push({ path: '/query', state: { queryCode: receiptCode.value } });
+}
 
 function validate() {
   if (form.website.trim()) return '提交失败，请稍后重试';
@@ -152,20 +196,20 @@ function retry() {
   <div class="page form-page">
     <header class="page-heading">
       <h1>{{ title }}</h1>
-      <p>无需注册或登录，提交后会获得查询编号和一次性查询凭证。</p>
+      <p>无需注册或登录，提交后会获得一个方便保存和输入的查询码。</p>
     </header>
 
     <section v-if="receipt" class="receipt-panel" aria-live="polite">
       <div class="success-mark" aria-hidden="true">✓</div>
       <h2>提交成功</h2>
-      <p>当前状态：待审核。请立即保存下面的查询信息。</p>
+      <p>当前状态：待审核。请立即保存查询码，之后可随时查看处理进度。</p>
       <dl>
-        <div><dt>查询编号</dt><dd>{{ receipt.queryNo }}</dd></div>
-        <div><dt>查询凭证</dt><dd>{{ receipt.queryCredential || receipt.secret }}</dd></div>
+        <div><dt>查询码</dt><dd>{{ receiptCode }}</dd></div>
       </dl>
-      <el-alert title="查询凭证只展示一次，离开此页面后无法找回。" type="warning" :closable="false" />
+      <el-alert title="查询码只展示一次，请复制后妥善保存。" type="warning" :closable="false" />
       <div class="receipt-actions">
-        <el-button type="primary" @click="router.push('/mailbox/query')">查询处理状态</el-button>
+        <el-button type="primary" @click="copyReceiptCode">复制查询码</el-button>
+        <el-button @click="openQuery">查询处理进度</el-button>
         <el-button @click="router.push('/')">返回首页</el-button>
       </div>
     </section>
@@ -187,6 +231,11 @@ function retry() {
         </div>
 
         <el-form-item v-if="isMailbox" label="主题" required><el-input v-model="form.subject" maxlength="160" show-word-limit /></el-form-item>
+        <el-form-item v-if="isMailbox || isLost" :label="isMailbox ? '来信分类' : '物品分类'">
+          <el-select v-model="form.categoryId" clearable :placeholder="isMailbox ? '选择来信分类（可选）' : '选择物品分类（可选）'">
+            <el-option v-for="item in categories" :key="item.id || item.slug" :label="item.name" :value="item.id || item.slug" />
+          </el-select>
+        </el-form-item>
 
         <el-form-item v-if="isLost" label="物品名称" required><el-input v-model="form.title" maxlength="60" /></el-form-item>
         <div v-if="isLost" class="form-grid">

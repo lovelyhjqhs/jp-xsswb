@@ -18,15 +18,15 @@ export async function getOverviewStats() {
   const now = new Date();
   const weekStart = startOfDayCN(new Date(now.getTime() - 6 * DAY_MS));
 
-  const [totalItems, pendingItems, weeklyNew, openItems, resolvedItems, totalUsers, bannedUsers, pendingCanteen, pendingMailbox, pendingInquiries, pendingPublicItems, recentOperations] =
+  const [totalItems, pendingItems, weeklyNew, openItems, resolvedItems, totalAdmins, disabledAdmins, pendingCanteen, pendingMailbox, pendingInquiries, pendingPublicItems, recentOperations] =
     await Promise.all([
-      prisma.item.count(),
-      prisma.item.count({ where: { status: 'pending' } }),
-      prisma.item.count({ where: { createdAt: { gte: weekStart } } }),
-      prisma.item.count({ where: { status: 'open' } }),
-      prisma.item.count({ where: { status: 'resolved' } }),
-      prisma.user.count(),
-      prisma.user.count({ where: { status: 'banned' } }),
+      prisma.item.count({ where: { deletedAt: null } }),
+      prisma.item.count({ where: { status: 'pending', deletedAt: null } }),
+      prisma.item.count({ where: { createdAt: { gte: weekStart }, deletedAt: null } }),
+      prisma.item.count({ where: { status: 'open', deletedAt: null } }),
+      prisma.item.count({ where: { status: 'resolved', deletedAt: null } }),
+      prisma.user.count({ where: { role: 'admin' } }),
+      prisma.user.count({ where: { role: 'admin', status: 'banned' } }),
       prisma.canteenFeedback.count({ where: { status: 'pending_review', deletedAt: null } }),
       prisma.mailboxMessage.count({ where: { status: { in: ['pending_review', 'processing'] }, deletedAt: null } }),
       prisma.lostFoundInquiry.count({ where: { status: { in: ['pending_review', 'processing'] }, deletedAt: null } }),
@@ -43,8 +43,8 @@ export async function getOverviewStats() {
     openItems,
     resolvedItems,
     resolvedRate: circulationBase === 0 ? 0 : Number((resolvedItems / circulationBase).toFixed(4)),
-    totalUsers,
-    bannedUsers,
+    totalAdmins,
+    disabledAdmins,
     pendingReports: await prisma.report.count({ where: { status: 'pending' } }),
     pendingSubmissions: pendingCanteen + pendingMailbox + pendingInquiries + pendingPublicItems,
     pendingCanteen,
@@ -59,7 +59,7 @@ export async function getPublishTrend(days = 30) {
   const start = startOfDayCN(new Date(Date.now() - (days - 1) * DAY_MS));
 
   const rows = await prisma.item.findMany({
-    where: { createdAt: { gte: start } },
+    where: { createdAt: { gte: start }, deletedAt: null },
     select: { createdAt: true },
   });
 

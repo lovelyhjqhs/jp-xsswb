@@ -264,7 +264,8 @@ describe('数据概览', () => {
     expect(data.resolvedItems).toBe(1);
     // 找回率 = resolved / (open + resolved) = 0.5
     expect(data.resolvedRate).toBe(0.5);
-    expect(data.totalUsers).toBe(2);
+    expect(data.totalAdmins).toBe(1);
+    expect(data.disabledAdmins).toBe(0);
     expect(data.trend).toHaveLength(30);
     expect(data.trend.at(-1).count).toBe(3);
   });
@@ -299,6 +300,21 @@ describe('数据概览', () => {
 
     expect(response.body.data.totalItems).toBe(2);
     expect(response.body.data.weeklyNew).toBe(1);
+  });
+
+  it('已软删除的帖子不计入概览和趋势', async () => {
+    await createItemRecord({ userId: author.id, categoryId: category.id, status: 'open' });
+    await createItemRecord({
+      userId: author.id,
+      categoryId: category.id,
+      status: 'offline',
+      deletedAt: new Date(),
+    });
+
+    const response = await api().get('/api/admin/stats').set(bearer(adminToken));
+
+    expect(response.body.data.totalItems).toBe(1);
+    expect(response.body.data.trend.at(-1).count).toBe(1);
   });
 });
 

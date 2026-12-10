@@ -69,7 +69,8 @@ export async function listItemsForAdmin(query) {
   const page = query.page ?? 1;
   const pageSize = query.pageSize ?? 20;
 
-  const where = {};
+  // 删除采用软删除以保留回收站与审计记录，普通管理列表只展示未删除数据。
+  const where = { deletedAt: null };
   if (query.status) where.status = query.status;
   if (query.type) where.type = query.type;
   if (query.area) where.area = query.area;
@@ -118,7 +119,7 @@ export async function changeItemStatus({ itemId, action, adminId, reason }) {
   if (!config) throw ApiError.badRequest(`不支持的操作：${action}`);
 
   const item = await prisma.item.findUnique({
-    where: { id: itemId },
+    where: { id: itemId, deletedAt: null },
     select: { id: true, title: true, status: true },
   });
   if (!item) throw ApiError.notFound('帖子不存在或已被删除');
@@ -161,8 +162,8 @@ export async function changeItemStatus({ itemId, action, adminId, reason }) {
 
 /** 管理员删除任意帖子 */
 export async function deleteItemAsAdmin({ itemId, adminId, softDelete = false }) {
-  const item = await prisma.item.findUnique({
-    where: { id: itemId },
+  const item = await prisma.item.findFirst({
+    where: { id: itemId, deletedAt: null },
     select: { id: true, title: true, status: true },
   });
   if (!item) throw ApiError.notFound('帖子不存在或已被删除');

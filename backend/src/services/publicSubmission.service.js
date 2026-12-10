@@ -7,6 +7,7 @@ import { logAudit } from './audit.service.js';
 import { processAndSavePrivateImage, removeProcessedImage } from './upload.service.js';
 
 const TEN_MINUTES = 10 * 60 * 1000;
+const QUERY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const queryExpiresAt = () => new Date(Date.now() + env.PUBLIC_QUERY_TTL_DAYS * 24 * 60 * 60 * 1000);
 const STATUS_TEXT = {
   pending_review: '待审核',
@@ -47,13 +48,17 @@ const stableFingerprint = (scope, payload) => privateHash(`${scope}:${JSON.strin
 const ipHash = (value) => (value ? privateHash(value).slice(0, 32) : null);
 
 function queryNo() {
-  // 查询编号不携带时间、ID 等可推断信息；跨表检查后保持全站唯一。
-  return `JP-${randomBytes(14).toString('hex').toUpperCase()}`;
+  // 12 个无歧义字符约 60 bit，足够防止猜测，同时方便学生抄写和口述。
+  const chars = Array.from({ length: 12 }, () => QUERY_ALPHABET[randomBytes(1)[0] & 31]).join('');
+  return `JP-${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`;
 }
 
-function credentialFor(key, no) {
-  if (key) return createHmac('sha256', env.JWT_SECRET).update(`${key}:${no}`).digest('base64url');
-  return randomBytes(32).toString('base64url');
+function legacyCredentialFor(key, no) {
+  return createHmac('sha256', env.JWT_SECRET).update(`${key}:${no}`).digest('base64url');
+}
+
+function isSingleCodeRecord(record) {
+  return sameHash(sha256(record.queryNo), record.queryCredentialHash);
 }
 
 async function uniqueReceipt() {
@@ -71,16 +76,17 @@ async function uniqueReceipt() {
   throw new ApiError(CODE.SERVER_ERROR, '暂时无法生成查询编号，请稍后重试', 500);
 }
 
-function receipt({ queryNo: no, credential, status, resourceType, queryExpiresAt: expiresAt = null, duplicate = false }) {
+function receipt({ queryNo: no, credential, queryCode = null, status, resourceType, queryExpiresAt: expiresAt = null, duplicate = false }) {
   return {
     queryNo: no,
+    queryCode,
     queryCredential: credential,
     status,
     statusText: STATUS_TEXT[status] || '待审核',
     resourceType,
     duplicate,
     queryExpiresAt: expiresAt,
-    notice: '查询凭证只在本次提交结果中显示，请立即保存。遗失后无法恢复。',
+    notice: '查询码只在本次提交结果中显示，请立即复制保存。遗失后无法恢复。',
   };
 }
 
@@ -138,12 +144,13 @@ async function existingByIdempotency(model, idempotencyKeyHash, fingerprint, key
   });
   if (!existing) return null;
   if (existing.contentFingerprint !== fingerprint) throw ApiError.conflict('幂等键已用于其他内容，请更换后重试');
-  const credential = credentialFor(key, existing.queryNo);
+  const singleCode = isSingleCodeRecord(existing);
+  const credential = singleCode ? existing.queryNo : legacyCredentialFor(key, existing.queryNo);
   if (!sameHash(sha256(credential), existing.queryCredentialHash)) {
     // Older records may use a random credential and cannot be replayed safely.
     throw ApiError.conflict('该请求已提交，请使用首次返回的查询凭证');
   }
-  return receipt({ queryNo: existing.queryNo, credential, status: existing.status, queryExpiresAt: existing.queryExpiresAt, resourceType, duplicate: true });
+  return receipt({ queryNo: existing.queryNo, queryCode: singleCode ? existing.queryNo : null, credential, status: existing.status, queryExpiresAt: existing.queryExpiresAt, resourceType, duplicate: true });
 }
 
 async function replayAfterIdempotencyRace(error, model, idempotencyKeyHash, fingerprint, key, resourceType) {
@@ -205,7 +212,7 @@ export async function createCanteenFeedback(body, files, context = {}) {
   if (replay) return replay;
   await assertRecentDuplicate('canteenFeedback', fingerprint);
   const no = await uniqueReceipt();
-  const credential = credentialFor(key, no);
+  const credential = no;
   const attachments = await saveAttachments(files);
   let row;
   try {
@@ -227,7 +234,7 @@ export async function createCanteenFeedback(body, files, context = {}) {
     throw error;
   }
   await logAudit({ adminId: null, action: 'public.canteen_feedback.submit', targetType: 'canteen_feedback', targetId: row.id, detail: contextMeta(context) });
-  return receipt({ queryNo: row.queryNo, credential, status: row.status, queryExpiresAt: row.queryExpiresAt, resourceType: 'canteen_feedback' });
+  return receipt({ queryNo: row.queryNo, queryCode: row.queryNo, credential, status: row.status, queryExpiresAt: row.queryExpiresAt, resourceType: 'canteen_feedback' });
 }
 
 export async function createMailboxMessage(body, files, context = {}) {
@@ -238,7 +245,7 @@ export async function createMailboxMessage(body, files, context = {}) {
   const replay = await existingByIdempotency('mailboxMessage', idempotencyKeyHash, fingerprint, key, 'mailbox');
   if (replay) return replay;
   await assertRecentDuplicate('mailboxMessage', fingerprint);
-  const no = await uniqueReceipt(); const credential = credentialFor(key, no); const attachments = await saveAttachments(files);
+  const no = await uniqueReceipt(); const credential = no; const attachments = await saveAttachments(files);
   let row;
   try {
     row = await prisma.mailboxMessage.create({
@@ -260,7 +267,7 @@ export async function createMailboxMessage(body, files, context = {}) {
     throw error;
   }
   await logAudit({ adminId: null, action: 'public.mailbox.submit', targetType: 'mailbox_message', targetId: row.id, detail: contextMeta(context) });
-  return receipt({ queryNo: row.queryNo, credential, status: row.status, queryExpiresAt: row.queryExpiresAt, resourceType: 'mailbox' });
+  return receipt({ queryNo: row.queryNo, queryCode: row.queryNo, credential, status: row.status, queryExpiresAt: row.queryExpiresAt, resourceType: 'mailbox' });
 }
 
 export async function createLostFoundItem(body, files, context = {}) {
@@ -271,7 +278,7 @@ export async function createLostFoundItem(body, files, context = {}) {
   const replay = await existingByIdempotency('item', idempotencyKeyHash, fingerprint, key, 'lost_found_item');
   if (replay) return replay;
   await assertRecentDuplicate('item', fingerprint);
-  const no = await uniqueReceipt(); const credential = credentialFor(key, no); const attachments = await saveAttachments(files);
+  const no = await uniqueReceipt(); const credential = no; const attachments = await saveAttachments(files);
   let item;
   try {
     item = await prisma.item.create({
@@ -292,7 +299,7 @@ export async function createLostFoundItem(body, files, context = {}) {
     throw error;
   }
   await logAudit({ adminId: null, action: 'public.lost_found_item.submit', targetType: 'item', targetId: item.id, detail: contextMeta(context) });
-  return receipt({ queryNo: item.queryNo, credential, status: item.status === 'pending' ? 'pending_review' : item.status, queryExpiresAt: item.queryExpiresAt, resourceType: 'lost_found_item' });
+  return receipt({ queryNo: item.queryNo, queryCode: item.queryNo, credential, status: item.status === 'pending' ? 'pending_review' : item.status, queryExpiresAt: item.queryExpiresAt, resourceType: 'lost_found_item' });
 }
 
 export async function createLostFoundInquiry(itemId, body, files, context = {}) {
@@ -304,7 +311,7 @@ export async function createLostFoundInquiry(itemId, body, files, context = {}) 
   const replay = await existingByIdempotency('lostFoundInquiry', idempotencyKeyHash, fingerprint, key, 'lost_found_inquiry');
   if (replay) return replay;
   await assertRecentDuplicate('lostFoundInquiry', fingerprint);
-  const no = await uniqueReceipt(); const credential = credentialFor(key, no); const attachments = await saveAttachments(files);
+  const no = await uniqueReceipt(); const credential = no; const attachments = await saveAttachments(files);
   let inquiry;
   try {
     inquiry = await prisma.lostFoundInquiry.create({
@@ -321,6 +328,6 @@ export async function createLostFoundInquiry(itemId, body, files, context = {}) 
     throw error;
   }
   await logAudit({ adminId: null, action: 'public.lost_found_inquiry.submit', targetType: 'lost_found_inquiry', targetId: inquiry.id, detail: contextMeta(context) });
-  return receipt({ queryNo: inquiry.queryNo, credential, status: inquiry.status, queryExpiresAt: inquiry.queryExpiresAt, resourceType: 'lost_found_inquiry' });
+  return receipt({ queryNo: inquiry.queryNo, queryCode: inquiry.queryNo, credential, status: inquiry.status, queryExpiresAt: inquiry.queryExpiresAt, resourceType: 'lost_found_inquiry' });
 }
 

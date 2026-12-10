@@ -40,6 +40,7 @@ export async function createItemRecord({
   type = 'lost',
   title = '测试帖子',
   createdAt,
+  deletedAt,
   contactType = 'wechat',
   contactValue = 'wx_seed_001',
 } = {}) {
@@ -56,6 +57,7 @@ export async function createItemRecord({
       contactValue,
       status,
       ...(createdAt ? { createdAt } : {}),
+      ...(deletedAt ? { deletedAt } : {}),
     },
   });
 }

@@ -53,6 +53,20 @@ describe('GET /api/admin/items', () => {
     expect(response.body.data.list[0].status).toBe('pending');
   });
 
+  it('已软删除的帖子不出现在后台列表', async () => {
+    await makeItem({ status: 'open', title: '正常帖子' });
+    await makeItem({
+      status: 'offline',
+      title: '已删除帖子',
+      deletedAt: new Date(),
+    });
+
+    const response = await api().get('/api/admin/items').set(bearer(adminToken));
+
+    expect(response.body.data.pagination.total).toBe(1);
+    expect(response.body.data.list[0].title).toBe('正常帖子');
+  });
+
   it('按关键词筛选（命中标题 / 作者学号）', async () => {
     await makeItem({ title: '丢了黑色雨伞' });
     await makeItem({ title: '捡到钥匙' });

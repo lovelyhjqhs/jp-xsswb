@@ -1,8 +1,9 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ElMessage } from 'element-plus';
 import { Refresh, UploadFilled } from '@element-plus/icons-vue';
 import EmptyState from '../../components/EmptyState.vue';
+import { contactText, formatDateTime } from '../../utils/format.js';
 import {
   actionAdminCanteenReport,
   actionAdminNews,
@@ -35,6 +36,16 @@ const media = ref([]);
 const recycle = ref([]);
 const submissionType = ref('canteen_feedback');
 const submissionStatus = ref('pending_review');
+const reviewDialog = reactive({
+  visible: false,
+  row: null,
+  action: '',
+  reason: '',
+  reply: '',
+  publicContent: '',
+  publicAllowed: false,
+});
+const reviewSubmitting = ref(false);
 const mediaFile = ref(null);
 const newsForm = reactive({ slug: '', title: '', summary: '', body: '' });
 const reportForm = reactive({ reportMonth: '', surveySummary: '', feedbackSummary: '' });
@@ -44,6 +55,22 @@ const editingReportId = ref(null);
 const statusText = {
   draft: '草稿', pending_review: '待审核', published: '已发布', rejected: '已驳回', archived: '已归档', deleted: '已删除',
   approved: '已通过', processing: '处理中', processed: '已处理', pending: '待审核', open: '进行中', resolved: '已找回', offline: '已归档',
+};
+const actionLabels = {
+  approve: '通过',
+  process: '回复并标记已处理',
+  reject: '驳回',
+  archive: '归档',
+  restore: '恢复',
+};
+const actionsByStatus = {
+  pending_review: ['approve', 'reject', 'archive'],
+  approved: ['process', 'reject', 'archive'],
+  processing: ['process', 'reject', 'archive'],
+  processed: ['archive'],
+  rejected: ['approve', 'archive'],
+  archived: ['restore'],
+  deleted: ['restore'],
 };
 
 const currentList = computed(() => tab.value === 'news' ? news.value : tab.value === 'canteen' ? reports.value : tab.value === 'submissions' ? submissions.value : tab.value === 'media' ? media.value : recycle.value);
@@ -80,12 +107,51 @@ async function newsAction(row, action) { await actionAdminNews(row.id, action); 
 async function createReport() { if (editingReportId.value) await updateAdminCanteenReport(editingReportId.value, { ...reportForm }); else await createAdminCanteenReport({ ...reportForm }); editingReportId.value = null; Object.assign(reportForm, { reportMonth: '', surveySummary: '', feedbackSummary: '' }); ElMessage.success('月报已保存为草稿'); await loadLists(); }
 function editReport(row) { editingReportId.value = row.id; Object.assign(reportForm, { reportMonth: String(row.reportMonth).slice(0, 7), surveySummary: row.surveySummary, feedbackSummary: row.feedbackSummary }); tab.value = 'canteen'; }
 async function reportAction(row, action) { await actionAdminCanteenReport(row.id, action); ElMessage.success('操作成功'); await loadLists(); }
-async function review(row, action) {
+function availableActions(row) {
+  return actionsByStatus[row.status] || [];
+}
+function reviewContent(row) {
+  return row.subject || row.content || row.message || row.title || '失物登记';
+}
+function openReview(row) {
+  reviewDialog.row = row;
+  reviewDialog.action = availableActions(row)[0] || '';
+  reviewDialog.reason = '';
+  reviewDialog.reply = row.adminReply || '';
+  reviewDialog.publicContent = row.publicContent || row.content || '';
+  reviewDialog.publicAllowed = Boolean(row.publicAllowed);
+  reviewDialog.visible = true;
+}
+function onReviewActionChange(action) {
+  if (action === 'reject') reviewDialog.reason = reviewDialog.reason || reviewDialog.reply || '';
+  if (action === 'approve' || action === 'process') reviewDialog.reply = reviewDialog.reply || reviewDialog.row?.adminReply || '';
+}
+async function submitReview() {
+  if (!reviewDialog.row || !reviewDialog.action) return;
   const payload = {};
-  if (action === 'reject') {
-    try { const result = await ElMessageBox.prompt('请输入驳回原因', '驳回投稿', { inputValidator: (value) => value.trim().length >= 2 || '至少填写 2 个字' }); payload.reason = result.value; } catch { return; }
+  if (reviewDialog.action === 'reject') {
+    if (reviewDialog.reason.trim().length < 2) {
+      ElMessage.warning('请填写至少 2 个字的驳回原因');
+      return;
+    }
+    payload.reason = reviewDialog.reason.trim();
   }
-  await changeAdminSubmission(submissionType.value, row.id, action, payload); ElMessage.success('投稿状态已更新'); await loadLists();
+  if (['approve', 'process'].includes(reviewDialog.action) && reviewDialog.reply.trim()) {
+    payload.reply = reviewDialog.reply.trim();
+  }
+  if (reviewDialog.action === 'approve' && ['mailbox', 'canteen_feedback'].includes(submissionType.value)) {
+    payload.publicAllowed = Boolean(reviewDialog.publicAllowed && reviewDialog.row.publicAllowed);
+    payload.publicContent = payload.publicAllowed ? reviewDialog.publicContent.trim() : '';
+  }
+  reviewSubmitting.value = true;
+  try {
+    await changeAdminSubmission(submissionType.value, reviewDialog.row.id, reviewDialog.action, payload);
+    ElMessage.success(`投稿已${actionLabels[reviewDialog.action]}`);
+    reviewDialog.visible = false;
+    await loadLists();
+  } finally {
+    reviewSubmitting.value = false;
+  }
 }
 async function onUpload(event) {
   const file = event.target.files?.[0]; if (!file) return;
@@ -93,7 +159,7 @@ async function onUpload(event) {
   try { await uploadAdminMedia(file, file.name, 'private'); ElMessage.success('图片已上传'); await loadLists(); } catch { /* interceptor handles message */ } finally { event.target.value = ''; mediaFile.value = null; }
 }
 async function restore(row) { await restoreAdminRecycleItem(row.type, row.id); ElMessage.success('已恢复'); await loadLists(); }
-function safe(action) { return action.catch((error) => { ElMessage.error(error.message || '操作失败'); }); }
+function safe(action) { return Promise.resolve().then(action).catch((error) => { ElMessage.error(error.message || '操作失败'); }); }
 </script>
 
 <template>
@@ -126,7 +192,14 @@ function safe(action) { return action.catch((error) => { ElMessage.error(error.m
         </el-tab-pane>
         <el-tab-pane label="游客投稿审核" name="submissions">
           <div class="inline-form"><el-select v-model="submissionType" style="width: 190px" @change="safe(loadLists)"><el-option label="食堂意见" value="canteen_feedback" /><el-option label="学生信箱" value="mailbox" /><el-option label="失物登记" value="lost_found_item" /><el-option label="失物线索" value="lost_found_inquiry" /></el-select><el-select v-model="submissionStatus" style="width: 150px" @change="safe(loadLists)"><el-option label="待审核" value="pending_review" /><el-option label="已通过" value="approved" /><el-option label="处理中" value="processing" /><el-option label="已处理" value="processed" /><el-option label="已驳回" value="rejected" /><el-option label="已归档" value="archived" /></el-select></div>
-          <el-table :data="submissions" row-key="id" size="small"><el-table-column prop="queryNo" label="查询编号" width="185" /><el-table-column label="内容" min-width="230"><template #default="{ row }">{{ row.subject || row.content || row.message || row.title || '失物登记' }}</template></el-table-column><el-table-column label="状态" width="100"><template #default="{ row }">{{ statusText[row.status] || row.status }}</template></el-table-column><el-table-column label="操作" width="250"><template #default="{ row }"><el-button size="small" @click="safe(() => review(row, 'approve'))">通过</el-button><el-button size="small" @click="safe(() => review(row, 'process'))">处理</el-button><el-button size="small" type="danger" plain @click="safe(() => review(row, 'reject'))">驳回</el-button><el-button size="small" text @click="safe(() => review(row, 'archive'))">归档</el-button></template></el-table-column></el-table>
+          <el-table :data="submissions" row-key="id" size="small">
+            <el-table-column prop="queryNo" label="查询码" width="190" />
+            <el-table-column label="内容" min-width="230"><template #default="{ row }">{{ reviewContent(row) }}</template></el-table-column>
+            <el-table-column label="提交人" width="120"><template #default="{ row }">{{ row.submitMode === 'signed' ? (row.name || '已署名') : '匿名' }}</template></el-table-column>
+            <el-table-column label="提交时间" width="155"><template #default="{ row }">{{ formatDateTime(row.submittedAt) }}</template></el-table-column>
+            <el-table-column label="状态" width="100"><template #default="{ row }">{{ statusText[row.status] || row.status }}</template></el-table-column>
+            <el-table-column label="操作" width="110"><template #default="{ row }"><el-button size="small" type="primary" plain @click="openReview(row)">查看并处理</el-button></template></el-table-column>
+          </el-table>
           <EmptyState v-if="!submissions.length" title="暂无投稿" description="当前筛选条件下没有记录" />
         </el-tab-pane>
         <el-tab-pane label="媒体管理" name="media">
@@ -141,6 +214,68 @@ function safe(action) { return action.catch((error) => { ElMessage.error(error.m
       </el-tabs>
       <div v-if="currentList.length === 0 && ['profile'].includes(tab)" class="sr-only">当前页面没有列表内容</div>
     </section>
+
+    <el-dialog v-model="reviewDialog.visible" title="查看并处理投稿" width="760px" destroy-on-close>
+      <template v-if="reviewDialog.row">
+        <el-descriptions :column="2" border size="small">
+          <el-descriptions-item label="查询码">{{ reviewDialog.row.queryNo }}</el-descriptions-item>
+          <el-descriptions-item label="提交时间">{{ formatDateTime(reviewDialog.row.submittedAt) }}</el-descriptions-item>
+          <el-descriptions-item label="提交方式">{{ reviewDialog.row.submitMode === 'signed' ? '署名提交' : '匿名提交' }}</el-descriptions-item>
+          <el-descriptions-item label="提交人">{{ reviewDialog.row.submitMode === 'signed' ? `${reviewDialog.row.className || ''} ${reviewDialog.row.name || ''}`.trim() : '匿名' }}</el-descriptions-item>
+          <el-descriptions-item label="联系方式" :span="2">
+            {{ reviewDialog.row.contactType ? `${contactText(reviewDialog.row.contactType)}：${reviewDialog.row.contactValue || ''}` : '未填写' }}
+          </el-descriptions-item>
+          <el-descriptions-item v-if="reviewDialog.row.subject" label="主题" :span="2">{{ reviewDialog.row.subject }}</el-descriptions-item>
+          <el-descriptions-item v-if="['mailbox', 'canteen_feedback'].includes(submissionType)" label="公开意愿" :span="2">{{ reviewDialog.row.publicAllowed ? '允许审核通过后公开' : '不公开' }}</el-descriptions-item>
+        </el-descriptions>
+
+        <div class="review-content">
+          <h4>投稿内容</h4>
+          <p>{{ reviewDialog.row.content || reviewDialog.row.message || reviewDialog.row.description || reviewDialog.row.title }}</p>
+        </div>
+
+        <div v-if="reviewDialog.row.attachments?.length" class="review-attachments">
+          <h4>附件</h4>
+          <a v-for="(file, index) in reviewDialog.row.attachments" :key="file.url" :href="file.url" target="_blank" rel="noopener">
+            附件 {{ index + 1 }}
+          </a>
+        </div>
+
+        <el-form label-position="top" class="review-form">
+          <el-form-item label="处理方式" required>
+            <el-radio-group v-model="reviewDialog.action" @change="onReviewActionChange">
+              <el-radio v-for="action in availableActions(reviewDialog.row)" :key="action" :value="action">
+                {{ actionLabels[action] }}
+              </el-radio>
+            </el-radio-group>
+          </el-form-item>
+
+          <el-form-item v-if="reviewDialog.action === 'reject'" label="驳回原因（学生可见）" required>
+            <el-input v-model="reviewDialog.reason" type="textarea" :rows="3" maxlength="500" show-word-limit placeholder="请说明需要补充或修改的地方" />
+          </el-form-item>
+
+          <el-form-item v-if="['approve', 'process'].includes(reviewDialog.action)" label="给学生的回复">
+            <el-input v-model="reviewDialog.reply" type="textarea" :rows="4" maxlength="10000" show-word-limit placeholder="可填写处理结果、后续安排或需要学生知晓的信息" />
+          </el-form-item>
+
+          <template v-if="reviewDialog.action === 'approve' && ['mailbox', 'canteen_feedback'].includes(submissionType)">
+            <el-form-item label="公开到官网">
+              <el-switch v-model="reviewDialog.publicAllowed" :disabled="!reviewDialog.row.publicAllowed" />
+              <p class="review-tip">
+                {{ reviewDialog.row.publicAllowed ? '学生已同意公开。请确认公开内容，避免出现姓名、班级和联系方式。' : '学生没有同意公开，后台不能代替学生公开。' }}
+              </p>
+            </el-form-item>
+            <el-form-item v-if="reviewDialog.publicAllowed && reviewDialog.row.publicAllowed" label="公开内容">
+              <el-input v-model="reviewDialog.publicContent" type="textarea" :rows="6" maxlength="10000" show-word-limit placeholder="可删除个人信息或整理措辞后公开" />
+            </el-form-item>
+          </template>
+        </el-form>
+      </template>
+      <template #footer>
+        <el-button @click="reviewDialog.visible = false">取消</el-button>
+        <el-button type="primary" :loading="reviewSubmitting" @click="safe(submitReview)">确认处理</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -155,6 +290,14 @@ function safe(action) { return action.catch((error) => { ElMessage.error(error.m
 .inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
 .inline-form :deep(.el-form-item) { margin-bottom: 0; }
 .actions { display: flex; gap: 8px; margin-top: 16px; }
+.review-content, .review-attachments { margin-top: 18px; padding: 16px 18px; border-radius: 14px; background: var(--surface); }
+.review-content h4, .review-attachments h4 { margin: 0 0 8px; font-size: 14px; }
+.review-content p { margin: 0; white-space: pre-wrap; color: var(--text-2); line-height: 1.7; }
+.review-attachments { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.review-attachments h4 { width: 100%; }
+.review-attachments a { color: var(--brand-dark); font-size: 13px; }
+.review-form { margin-top: 20px; }
+.review-tip { margin: 6px 0 0; color: var(--text-3); font-size: 12px; line-height: 1.5; }
 .upload-button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 20px; border-radius: var(--radius-pill); background: var(--brand); color: #fff; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
 .upload-button input { display: none; }
 .media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }

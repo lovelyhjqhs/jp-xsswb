@@ -184,22 +184,33 @@ export async function listPublicCategories(kind) {
   return prisma.siteCategory.findMany({ where: { enabled: true, ...(kind ? { kind } : {}) }, select: { id: true, kind: true, name: true, slug: true, sortOrder: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] });
 }
 
-export async function getPublicSubmissionStatus({ queryNo, queryCredential }) {
-  const credentialHash = createHash('sha256').update(queryCredential).digest('hex');
+export async function getPublicSubmissionStatus({ queryCode, queryNo, queryCredential }) {
+  const lookupNo = queryCode || queryNo;
+  const presentedCredential = queryCode || queryCredential;
+  const credentialHash = createHash('sha256').update(presentedCredential).digest('hex');
   const [canteen, mailbox, inquiry, item] = await prisma.$transaction([
-    prisma.canteenFeedback.findUnique({ where: { queryNo }, select: { queryNo: true, queryCredentialHash: true, queryExpiresAt: true, status: true, publicAllowed: true, publicContent: true, adminReply: true, submittedAt: true, updatedAt: true, processedAt: true, deletedAt: true } }),
-    prisma.mailboxMessage.findUnique({ where: { queryNo }, select: { queryNo: true, queryCredentialHash: true, queryExpiresAt: true, status: true, publicAllowed: true, publicContent: true, adminReply: true, submittedAt: true, updatedAt: true, processedAt: true, deletedAt: true } }),
-    prisma.lostFoundInquiry.findUnique({ where: { queryNo }, select: { queryNo: true, queryCredentialHash: true, queryExpiresAt: true, status: true, adminReply: true, submittedAt: true, updatedAt: true, processedAt: true, deletedAt: true } }),
-    prisma.item.findUnique({ where: { queryNo }, select: { queryNo: true, queryCredentialHash: true, queryExpiresAt: true, status: true, submittedAt: true, updatedAt: true, resolvedAt: true, publicAllowed: true, deletedAt: true } }),
+    prisma.canteenFeedback.findUnique({ where: { queryNo: lookupNo }, select: { queryNo: true, queryCredentialHash: true, queryExpiresAt: true, status: true, publicAllowed: true, publicContent: true, adminReply: true, submittedAt: true, updatedAt: true, processedAt: true, deletedAt: true } }),
+    prisma.mailboxMessage.findUnique({ where: { queryNo: lookupNo }, select: { queryNo: true, subject: true, queryCredentialHash: true, queryExpiresAt: true, status: true, publicAllowed: true, publicContent: true, adminReply: true, submittedAt: true, updatedAt: true, processedAt: true, deletedAt: true } }),
+    prisma.lostFoundInquiry.findUnique({ where: { queryNo: lookupNo }, select: { queryNo: true, queryCredentialHash: true, queryExpiresAt: true, status: true, adminReply: true, submittedAt: true, updatedAt: true, processedAt: true, deletedAt: true, item: { select: { title: true } } } }),
+    prisma.item.findUnique({ where: { queryNo: lookupNo }, select: { queryNo: true, title: true, rejectReason: true, queryCredentialHash: true, queryExpiresAt: true, status: true, submittedAt: true, updatedAt: true, resolvedAt: true, publicAllowed: true, deletedAt: true } }),
   ]);
   const record = [canteen, mailbox, inquiry, item].find(Boolean);
-  if (!record || record.deletedAt || !matchesCredential(record.queryCredentialHash, credentialHash)) throw ApiError.notFound('查询编号或查询凭证无效');
-  if (record.queryExpiresAt && record.queryExpiresAt <= new Date()) throw ApiError.gone('查询凭证已过期，请联系管理员');
+  if (!record || record.deletedAt || !matchesCredential(record.queryCredentialHash, credentialHash)) throw ApiError.notFound('查询码无效，或旧版查询信息不正确');
+  if (record.queryExpiresAt && record.queryExpiresAt <= new Date()) throw ApiError.gone('查询码已过期，请联系管理员');
   const status = record === item ? ({ pending: 'pending_review', open: 'approved', resolved: 'processed', cleaned: 'archived', rejected: 'rejected', offline: 'archived' }[record.status] || record.status) : record.status;
-  // 凭证已经证明这是投稿人本人查询，允许查看管理员给该投稿的回复；
-  // 公开正文仍需 publicAllowed，避免把未公开内容展示到公开列表或详情。
-  const publicReply = ['processing', 'processed'].includes(record.status) && record.adminReply
-    ? record.adminReply
-    : (record.publicAllowed && ['approved', 'processed'].includes(record.status) ? record.publicContent : null);
-  return { queryNo: record.queryNo, status, publicReply: publicReply || null, submittedAt: record.submittedAt, updatedAt: record.updatedAt, processedAt: record.processedAt || record.resolvedAt || null };
+  const singleCode = matchesCredential(record.queryCredentialHash, createHash('sha256').update(record.queryNo).digest('hex'));
+  const reply = record.adminReply || record.rejectReason || null;
+  const publicContent = record.publicAllowed && record.publicContent ? record.publicContent : null;
+  return {
+    queryNo: record.queryNo,
+    queryCode: singleCode ? record.queryNo : null,
+    subject: record.subject || record.item?.title || record.title || null,
+    status,
+    reply,
+    publicReply: reply,
+    publicContent,
+    submittedAt: record.submittedAt,
+    updatedAt: record.updatedAt,
+    processedAt: record.processedAt || record.resolvedAt || null,
+  };
 }

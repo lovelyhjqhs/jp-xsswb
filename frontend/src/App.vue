@@ -94,7 +94,7 @@ watch(
           <div class="footer-group">
             <strong>联系我们</strong>
             <RouterLink to="/mailbox">学生信箱</RouterLink>
-            <RouterLink to="/mailbox/query">查询进度</RouterLink>
+            <RouterLink to="/query">查询进度</RouterLink>
             <RouterLink to="/admin/login">管理员入口</RouterLink>
           </div>
         </div>

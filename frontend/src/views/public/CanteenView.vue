@@ -15,7 +15,7 @@ onMounted(load);
   <div class="page public-page public-section-page">
     <header class="public-section-heading">
       <h1>食堂面对面</h1>
-      <p>按月份查看问卷汇总、食堂反馈和现场照片。</p>
+      <p>“你的食话，我们实说。”食堂用餐体验，一直是同学们关注的焦点。作为学生与校方之间的桥梁，学生事务部每月月底举办“食堂面对面”（“食话食说”）活动，部门学生成员与校方、食堂、家长三方直接对话，实现学生体验的真实反馈、家长监督的放心参与，促进学生与食堂之间的相互理解，解决力所能及的问题，持续优化同学们的用餐体验。</p>
       <div class="heading-actions">
         <el-button type="primary" @click="$router.push('/canteen/feedback')">提交意见</el-button>
       </div>
@@ -42,6 +42,7 @@ onMounted(load);
 <style scoped>
 .public-page { max-width: var(--content-max); }
 
+.public-section-heading > p { max-width: 820px; }
 .heading-actions { margin-top: 28px; }
 
 .report-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
