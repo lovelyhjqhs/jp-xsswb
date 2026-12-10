@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import sys
+from urllib.parse import urlsplit
 
 sys.path.insert(0, "/www/server/panel/class")
 import public  # type: ignore
@@ -58,17 +59,19 @@ def main() -> None:
     git = public.M("git_manager").where("type='site' and type_parm=?", (SITE_NAME,)).find()
     if not git:
         raise SystemExit("BaoTa Git manager record not found")
+    webhook_url = f"https://{SITE_NAME}/hook?{urlsplit(git['webhook_url']).query}"
     public.M("git_manager").where("id=?", (git["id"],)).update(
         {
             "repo_url": REPO_URL,
             "branch": "main",
             "deploy_script": "bash scripts/deploy-baota.sh",
+            "webhook_url": webhook_url,
             "args": "{}",
         }
     )
     print(f"BaoTa site {SITE_NAME} is now a Node project on port 3001")
     print(f"Git source: {REPO_URL}")
-    print(f"Webhook: {git['webhook_url']}")
+    print(f"Webhook: {webhook_url}")
 
 
 if __name__ == "__main__":
