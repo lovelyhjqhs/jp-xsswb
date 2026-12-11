@@ -1,6 +1,6 @@
 # 学校部门官网
 
-学校部门公开信息网站，包含部门概况、工作动态、食堂面对面、失物招领和学生信箱。普通访客均为 `guest`，无需注册或登录即可浏览、搜索和提交表单；网站只设一个专用 `admin` 账号，负责内容管理、投稿审核、媒体和审计。
+学校部门公开信息网站，包含部门概况、工作动态、食堂面对面、失物招领和学生信箱。普通访客均为 `guest`，无需注册或登录即可浏览、搜索和提交表单；网站使用专用 `admin` 管理账号，可按需要配置一名或多名管理员，负责内容管理、投稿审核、媒体和审计。
 
 ## 身份与隐私约束
 
@@ -31,7 +31,7 @@ Copy-Item .env.docker.example .env
 Copy-Item .env.example backend\.env
 ```
 
-编辑根目录 `.env` 和 `backend/.env`，为本地 MySQL 设置密码，并确保两处的 `MYSQL_PASSWORD` / `DATABASE_URL` 密码一致；设置至少 32 位开发用 `JWT_SECRET`。然后运行迁移并初始化唯一管理员。新建管理员时密码需为 16–72 个 UTF-8 字节：
+编辑根目录 `.env` 和 `backend/.env`，为本地 MySQL 设置密码，并确保两处的 `MYSQL_PASSWORD` / `DATABASE_URL` 密码一致；设置至少 32 位开发用 `JWT_SECRET`。然后运行迁移并初始化管理员。新建管理员时密码需为 16–72 个 UTF-8 字节：
 
 ```powershell
 npm run db:deploy

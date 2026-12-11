@@ -101,10 +101,10 @@ $counts = ($out | Where-Object { $_ -match '\|' } | Select-Object -First 1)
 if ($counts) {
   $p = $counts.Trim() -split '\|'
   $admins = $p[0]; $activeAdmins = $p[1]; $items = $p[2]; $cats = $p[3]; $logs = $p[4]
-  if ([int]$admins -eq 1 -and [int]$activeAdmins -eq 1 -and [int]$items -ge 0 -and [int]$cats -gt 0) {
-    Pass "数据可读：唯一管理员已启用 / $items 条失物记录 / $cats 个分类 / $logs 条审计日志"
+  if ([int]$admins -ge 1 -and [int]$activeAdmins -ge 1 -and [int]$items -ge 0 -and [int]$cats -gt 0) {
+    Pass "数据可读：$activeAdmins 个管理员已启用 / $items 条失物记录 / $cats 个分类 / $logs 条审计日志"
   } else {
-    Fail "数据异常：admins=$admins activeAdmins=$activeAdmins items=$items categories=$cats" '应只有一个启用的专用管理员账号，且至少有一个分类'
+    Fail "数据异常：admins=$admins activeAdmins=$activeAdmins items=$items categories=$cats" '至少需要一个启用的专用管理员账号，且至少有一个分类'
   }
 } else {
   Fail '无法查询数据库' '检查 MySQL 健康状态，并确认 MYSQL_PASSWORD 与已初始化的数据卷一致'
