@@ -35,7 +35,7 @@ watch(
       <div class="header-inner">
         <RouterLink to="/" class="brand" @click="closeMenu">
           <img class="brand-mark" src="/emblem.png" alt="" aria-hidden="true" />
-          <span class="brand-text">学生事务部</span>
+          <span class="brand-text">P2</span>
         </RouterLink>
 
         <nav id="public-navigation" class="header-nav" :class="{ 'is-open': menuOpen }" aria-label="主导航">
