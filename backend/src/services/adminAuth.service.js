@@ -6,7 +6,7 @@ import { logAudit } from './audit.service.js';
 
 export async function loginAdmin({ studentNo, password, context = {} }) {
   const adminCount = await prisma.user.count({ where: { role: 'admin' } });
-  if (adminCount !== 1) {
+  if (adminCount < 1) {
     await logAudit({ adminId: null, action: 'admin.login_blocked_configuration', targetType: 'admin_auth', detail: null });
     throw new ApiError(CODE.UNAUTHORIZED, '账号或密码错误', 401);
   }
@@ -74,4 +74,50 @@ export async function updateAdminAccount({ adminId, currentPassword, studentNo, 
     detail: { fromStudentNo: admin.studentNo, toStudentNo: studentNo },
   });
   return { admin: updated, reLoginRequired: true };
+}
+
+export async function listAdminAccounts() {
+  return prisma.user.findMany({
+    where: { role: 'admin' },
+    select: {
+      id: true,
+      studentNo: true,
+      name: true,
+      status: true,
+      lastLoginAt: true,
+      createdAt: true,
+    },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  });
+}
+
+export async function createAdminAccount({ actorId, studentNo, name, password }) {
+  const occupied = await prisma.user.findUnique({ where: { studentNo }, select: { id: true } });
+  if (occupied) throw ApiError.conflict('该账号已被使用');
+
+  let admin;
+  try {
+    admin = await prisma.user.create({
+      data: {
+        studentNo,
+        name,
+        passwordHash: await hashPassword(password),
+        role: 'admin',
+        status: 'active',
+      },
+      select: { id: true, studentNo: true, name: true, role: true, status: true, createdAt: true },
+    });
+  } catch (error) {
+    if (error.code === 'P2002') throw ApiError.conflict('该账号已被使用');
+    throw error;
+  }
+
+  await logAudit({
+    adminId: actorId,
+    action: 'admin.account.create',
+    targetType: 'admin_auth',
+    targetId: admin.id,
+    detail: { studentNo: admin.studentNo, name: admin.name },
+  });
+  return admin;
 }

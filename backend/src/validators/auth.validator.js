@@ -61,6 +61,23 @@ export const adminAccountSchema = z
     path: ['newPassword'],
   });
 
+const adminPasswordField = z
+  .string({ error: '请输入密码' })
+  .refine((value) => {
+    const bytes = Buffer.byteLength(value, 'utf8');
+    return bytes >= 16 && bytes <= 72;
+  }, '管理员密码需为 16-72 个 UTF-8 字节');
+
+export const adminCreateSchema = z.object({
+  studentNo: z.string({ error: '请输入管理员账号' }).trim().min(1, '请输入管理员账号').max(80),
+  name: z
+    .string({ error: '请输入管理员姓名' })
+    .trim()
+    .min(1, '请输入管理员姓名')
+    .max(30, '管理员姓名最多 30 个字符'),
+  password: adminPasswordField,
+});
+
 export const changePasswordSchema = z
   .object({
     oldPassword: z.string({ error: '请输入原密码' }).min(1, '请输入原密码'),

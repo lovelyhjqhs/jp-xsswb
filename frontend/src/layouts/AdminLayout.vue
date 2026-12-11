@@ -48,8 +48,11 @@ function logout() {
     <!-- 桌面端侧边栏 -->
     <aside class="admin-aside">
       <RouterLink to="/admin" class="admin-brand">
-        <strong>学生事务部</strong>
-        <small>管理后台</small>
+        <img src="/emblem.png" alt="" aria-hidden="true" />
+        <span>
+          <strong>学生事务部</strong>
+          <small>管理后台</small>
+        </span>
       </RouterLink>
 
       <el-menu :default-active="activeMenu" class="admin-menu" router>
@@ -67,8 +70,11 @@ function logout() {
     <!-- 移动端抽屉菜单 -->
     <el-drawer v-model="drawerVisible" direction="ltr" size="260px" :with-header="false">
       <div class="drawer-head">
-        <strong>学生事务部</strong>
-        <small>管理后台</small>
+        <img src="/emblem.png" alt="" aria-hidden="true" />
+        <span>
+          <strong>学生事务部</strong>
+          <small>管理后台</small>
+        </span>
       </div>
       <el-menu :default-active="activeMenu" class="admin-menu drawer-menu">
         <el-menu-item
@@ -126,18 +132,36 @@ function logout() {
 
 .admin-brand {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 10px;
   padding: 20px 22px 16px;
 }
 
-.admin-brand strong {
+.admin-brand img,
+.drawer-head img {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  object-fit: cover;
+  box-shadow: 0 4px 12px rgba(8, 20, 40, 0.16);
+}
+
+.admin-brand > span,
+.drawer-head > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.admin-brand strong,
+.drawer-head strong {
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
-.admin-brand small {
+.admin-brand small,
+.drawer-head small {
   color: var(--text-3);
   font-size: 12px;
 }
@@ -231,8 +255,8 @@ function logout() {
 
 .drawer-head {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 10px;
   padding: 20px 22px 16px;
 }
 

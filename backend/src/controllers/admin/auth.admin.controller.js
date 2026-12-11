@@ -51,6 +51,20 @@ export async function updateAccount(req, res) {
   return success(res, data, '管理员账号和密码已更新，请重新登录');
 }
 
+export async function listAdmins(_req, res) {
+  return success(res, await adminAuthService.listAdminAccounts());
+}
+
+export async function createAdmin(req, res) {
+  const admin = await adminAuthService.createAdminAccount({
+    actorId: req.user.id,
+    studentNo: req.body.studentNo,
+    name: req.body.name,
+    password: req.body.password,
+  });
+  return success(res, admin, '管理员账号已创建', 201);
+}
+
 export async function logout(req, res) {
   const cookies = parseCookies(req.headers.cookie);
   await revokeAdminSession(cookies[ADMIN_SESSION_COOKIE], req.user?.id ?? null);

@@ -34,7 +34,7 @@ watch(
     <header v-if="!isAdminArea" class="app-header" :class="{ 'is-home': isHome }">
       <div class="header-inner">
         <RouterLink to="/" class="brand" @click="closeMenu">
-          <span class="brand-mark" aria-hidden="true">事</span>
+          <img class="brand-mark" src="/emblem.png" alt="" aria-hidden="true" />
           <span class="brand-text">学生事务部</span>
         </RouterLink>
 
@@ -148,6 +148,7 @@ watch(
 .brand {
   display: inline-flex;
   align-items: center;
+  gap: 8px;
   color: var(--text);
   font-size: 14px;
   font-weight: 600;
@@ -165,19 +166,11 @@ watch(
 }
 
 .brand-mark {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  color: #fff;
-  background:
-    radial-gradient(circle at 28% 18%, rgba(255, 255, 255, 0.55), transparent 32%),
-    linear-gradient(145deg, #64b5ff 0%, #0071e3 48%, #004aa8 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  object-fit: cover;
+  box-shadow: 0 3px 10px rgba(8, 20, 40, 0.16);
 }
 
 .header-nav {

@@ -12,6 +12,7 @@ async function submit() { if (!form.username.trim() || !form.password) { errorMe
 <template>
   <div class="page admin-login-page">
     <section class="admin-login-panel">
+      <img class="login-brand" src="/emblem.png" alt="学生事务部社徽" />
       <p class="eyebrow">管理员</p>
       <h1>登录管理后台</h1>
       <p class="intro">仅限部门管理员使用，游客无需登录即可浏览网站。</p>
@@ -48,6 +49,16 @@ async function submit() { if (!form.username.trim() || !form.password) { errorMe
   border-radius: 24px;
   background: #fff;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.07);
+}
+
+.login-brand {
+  display: block;
+  width: 62px;
+  height: 62px;
+  margin-bottom: 20px;
+  border-radius: 18px;
+  object-fit: cover;
+  box-shadow: 0 8px 22px rgba(8, 20, 40, 0.17);
 }
 
 .eyebrow {

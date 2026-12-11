@@ -61,7 +61,7 @@ export async function resolveAdminSession(rawSession) {
     throw ApiError.unauthorized('管理员会话无效或已过期');
   }
   const adminCount = await prisma.user.count({ where: { role: 'admin' } });
-  if (adminCount !== 1) throw ApiError.unauthorized('管理员会话无效或已过期');
+  if (adminCount < 1) throw ApiError.unauthorized('管理员会话无效或已过期');
   if (session.admin.role !== 'admin') throw ApiError.forbidden('需要管理员权限');
   if (session.admin.status !== 'active') throw ApiError.forbidden('管理员账号已被禁用');
 

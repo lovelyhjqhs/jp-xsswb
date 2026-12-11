@@ -242,7 +242,7 @@ onMounted(load);
               </template>
 
               <template v-else>
-                <span class="preview-logo">事</span>
+                <img class="preview-logo" src="/emblem.png" alt="" aria-hidden="true" />
                 <span class="preview-profile-copy">
                   <strong>学生事务部</strong>
                   <small>服务同学，连接校园</small>
@@ -1113,15 +1113,11 @@ onMounted(load);
 }
 
 .preview-logo {
-  display: grid;
-  place-items: center;
   width: 42px;
   height: 42px;
   border-radius: 11px;
-  color: #fff;
-  background: linear-gradient(145deg, #64b5ff, #0071e3);
-  font-size: 15px;
-  font-weight: 600;
+  object-fit: cover;
+  box-shadow: 0 5px 14px rgba(8, 20, 40, 0.14);
 }
 
 .preview-profile-copy {

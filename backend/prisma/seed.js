@@ -41,14 +41,6 @@ async function seedAdmin() {
 
   if (!studentNo) throw seedError('缺少 ADMIN_STUDENT_NO');
 
-  const admins = await prisma.user.findMany({ where: { role: 'admin' }, select: { id: true, studentNo: true } });
-  if (admins.length > 1) {
-    throw seedError(`检测到 ${admins.length} 个管理员账号；本系统只允许唯一管理员，请先检查数据库`);
-  }
-  if (admins.length === 1 && admins[0].studentNo !== studentNo) {
-    throw seedError('数据库已存在其他管理员账号；初始化脚本不会创建或替换第二个管理员');
-  }
-
   const existing = await prisma.user.findUnique({ where: { studentNo } });
 
   if (existing && existing.role !== 'admin') {
@@ -76,7 +68,7 @@ async function seedAdmin() {
   await prisma.user.create({
     data: { studentNo, name, passwordHash, role: 'admin', status: 'active' },
   });
-  console.log('[seed] 唯一管理员账号已创建');
+  console.log('[seed] 管理员账号已创建');
 }
 
 async function main() {
