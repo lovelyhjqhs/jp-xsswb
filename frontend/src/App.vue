@@ -34,8 +34,7 @@ watch(
     <header v-if="!isAdminArea" class="app-header" :class="{ 'is-home': isHome }">
       <div class="header-inner">
         <RouterLink to="/" class="brand" @click="closeMenu">
-          <img class="brand-mark" src="/emblem.png" alt="" aria-hidden="true" />
-          <span class="brand-text">P2</span>
+          <img class="brand-banner" src="/department-banner.jpg" alt="上海市建平中学学生事务部" />
         </RouterLink>
 
         <nav id="public-navigation" class="header-nav" :class="{ 'is-open': menuOpen }" aria-label="主导航">
@@ -148,7 +147,6 @@ watch(
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   color: var(--text);
   font-size: 14px;
   font-weight: 600;
@@ -165,12 +163,13 @@ watch(
   opacity: 0.72;
 }
 
-.brand-mark {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  object-fit: cover;
-  box-shadow: 0 3px 10px rgba(8, 20, 40, 0.16);
+.brand-banner {
+  display: block;
+  width: auto;
+  height: 46px;
+  border-radius: 7px;
+  object-fit: contain;
+  box-shadow: 0 3px 10px rgba(8, 20, 40, 0.14);
 }
 
 .header-nav {
@@ -478,6 +477,10 @@ watch(
 }
 
 @media (max-width: 560px) {
+  .brand-banner {
+    height: 40px;
+  }
+
   .header-nav {
     max-height: calc(100dvh - 52px);
   }

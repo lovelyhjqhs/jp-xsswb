@@ -53,8 +53,8 @@ export const adminAccountSchema = z
       .string({ error: '请输入新密码' })
       .refine((value) => {
         const bytes = Buffer.byteLength(value, 'utf8');
-        return bytes >= 12 && bytes <= 72;
-      }, '管理员密码需为 12-72 个 UTF-8 字节'),
+        return bytes >= 8 && bytes <= 72;
+      }, '管理员密码需为 8-72 个 UTF-8 字节'),
   })
   .refine((data) => data.currentPassword !== data.newPassword, {
     message: '新密码不能与当前密码相同',
@@ -65,8 +65,8 @@ const adminPasswordField = z
   .string({ error: '请输入密码' })
   .refine((value) => {
     const bytes = Buffer.byteLength(value, 'utf8');
-    return bytes >= 12 && bytes <= 72;
-  }, '管理员密码需为 12-72 个 UTF-8 字节');
+    return bytes >= 8 && bytes <= 72;
+  }, '管理员密码需为 8-72 个 UTF-8 字节');
 
 export const adminCreateSchema = z.object({
   studentNo: z.string({ error: '请输入管理员账号' }).trim().min(1, '请输入管理员账号').max(80),
