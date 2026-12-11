@@ -23,3 +23,7 @@ mkdir -p backend/uploads backend/private-uploads
 chown -R www:www "$ROOT"
 
 bash "$ROOT/scripts/restart-baota.sh"
+
+install -m 644 "$ROOT/deploy/baota/jp.classout.asia.conf" /www/server/panel/vhost/nginx/jp.classout.asia.conf
+/www/server/nginx/sbin/nginx -t -c /www/server/nginx/conf/nginx.conf
+/etc/init.d/nginx reload
