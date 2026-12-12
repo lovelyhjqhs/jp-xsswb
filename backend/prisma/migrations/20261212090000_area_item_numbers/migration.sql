@@ -1,17 +1,36 @@
 -- Backfill area-scoped public item numbers in upload order.
-WITH numbered AS (
-  SELECT
-    id,
-    CONCAT(
-      COALESCE(area, 'X'),
-      '-',
-      LPAD(ROW_NUMBER() OVER (PARTITION BY COALESCE(area, 'X') ORDER BY created_at, id), 3, '0')
-    ) AS generated_item_no
-  FROM items
-  WHERE item_no IS NULL
-)
-UPDATE items AS target
-JOIN numbered AS candidate ON candidate.id = target.id
-LEFT JOIN items AS occupied ON occupied.item_no = candidate.generated_item_no
-SET target.item_no = candidate.generated_item_no
-WHERE occupied.id IS NULL;
+-- MySQL 5.7 compatible: no CTE or window functions.
+DROP TEMPORARY TABLE IF EXISTS `tmp_area_item_numbers`;
+
+CREATE TEMPORARY TABLE `tmp_area_item_numbers` (
+  `id` INT NOT NULL PRIMARY KEY,
+  `generated_item_no` VARCHAR(40) NOT NULL
+);
+
+INSERT INTO `tmp_area_item_numbers` (`id`, `generated_item_no`)
+SELECT
+  source.`id`,
+  CONCAT(
+    COALESCE(source.`area`, 'X'),
+    '-',
+    LPAD((
+      SELECT COUNT(*)
+      FROM `items` AS prior
+      WHERE prior.`item_no` IS NULL
+        AND COALESCE(prior.`area`, 'X') = COALESCE(source.`area`, 'X')
+        AND (
+          prior.`created_at` < source.`created_at`
+          OR (prior.`created_at` = source.`created_at` AND prior.`id` <= source.`id`)
+        )
+    ), 3, '0')
+  )
+FROM `items` AS source
+WHERE source.`item_no` IS NULL;
+
+UPDATE `items` AS target
+JOIN `tmp_area_item_numbers` AS candidate ON candidate.`id` = target.`id`
+LEFT JOIN `items` AS occupied ON occupied.`item_no` = candidate.`generated_item_no`
+SET target.`item_no` = candidate.`generated_item_no`
+WHERE occupied.`id` IS NULL;
+
+DROP TEMPORARY TABLE `tmp_area_item_numbers`;
