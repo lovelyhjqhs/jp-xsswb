@@ -375,7 +375,7 @@ function onBatch(action) {
           <el-table-column label="帖子" min-width="240">
             <template #default="{ row }">
               <div class="cell-title">
-                <a class="title-link" :href="`/items/${row.id}`" target="_blank" rel="noopener">
+                <a class="title-link" :href="`/lost-found/${row.id}`" target="_blank" rel="noopener">
                   {{ row.title }}
                 </a>
                 <div class="cell-meta">

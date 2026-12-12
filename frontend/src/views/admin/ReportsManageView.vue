@@ -94,7 +94,7 @@ async function handle(row, action) {
         <el-table-column label="被举报帖子" min-width="240">
           <template #default="{ row }">
             <div class="cell-stack">
-              <a class="item-link" :href="`/items/${row.item.id}`" target="_blank" rel="noopener">
+              <a class="item-link" :href="`/lost-found/${row.item.id}`" target="_blank" rel="noopener">
                 {{ row.item.title }}
               </a>
               <div class="cell-meta">
