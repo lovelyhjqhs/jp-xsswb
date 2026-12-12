@@ -29,6 +29,20 @@ fi
 pushd "$ROOT/backend"
 "$NPM_BIN" exec --yes --package=node@22.24.0 -- node --version
 "$NPM_BIN" exec --yes --package=node@22.24.0 -- node ../node_modules/prisma/build/index.js generate --schema ./prisma/schema.prisma
+
+MIGRATION_STATUS_LOG="$ROOT/migration-status.log"
+if ! "$NPM_BIN" exec --yes --package=node@22.24.0 -- node ../node_modules/prisma/build/index.js migrate status --schema ./prisma/schema.prisma > "$MIGRATION_STATUS_LOG" 2>&1; then
+  if grep -Fq '20261212090000_area_item_numbers' "$MIGRATION_STATUS_LOG" && grep -Fqi 'failed' "$MIGRATION_STATUS_LOG"; then
+    "$NPM_BIN" exec --yes --package=node@22.24.0 -- node ../node_modules/prisma/build/index.js migrate resolve --rolled-back 20261212090000_area_item_numbers --schema ./prisma/schema.prisma
+  else
+    {
+      printf 'failed at %s\n\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+      sed -E 's#mysql://[^[:space:]]+#mysql://REDACTED#g' "$MIGRATION_STATUS_LOG" | tail -80
+    } > "$STATUS_FILE"
+    exit 1
+  fi
+fi
+
 if ! "$NPM_BIN" exec --yes --package=node@22.24.0 -- node ../node_modules/prisma/build/index.js migrate deploy --schema ./prisma/schema.prisma > "$ROOT/migration-deploy.log" 2>&1; then
   {
     printf 'failed at %s\n\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
