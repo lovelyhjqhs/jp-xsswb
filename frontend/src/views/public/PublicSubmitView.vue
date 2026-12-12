@@ -223,8 +223,8 @@ function retry() {
       <el-form label-position="top" @submit.prevent="submit">
         <el-form-item v-if="isLost" label="提交方式" required>
           <el-radio-group v-model="form.type" aria-label="提交方式">
-            <el-radio value="lost">报失</el-radio>
             <el-radio value="found">拾物</el-radio>
+            <el-radio value="lost">报失</el-radio>
           </el-radio-group>
         </el-form-item>
 
