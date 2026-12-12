@@ -26,11 +26,11 @@ if [[ ! -d node_modules || ! -x node_modules/.bin/vite || "$(cat "$stamp" 2>/dev
   printf '%s\n' "$lock_hash" > "$stamp"
 fi
 
-(
-  cd "$ROOT/backend"
-  "$NPM_BIN" exec --yes --package=node@22.24.0 -- node ../node_modules/prisma/build/index.js generate --schema ./prisma/schema.prisma
-  "$NPM_BIN" exec --yes --package=node@22.24.0 -- node ../node_modules/prisma/build/index.js migrate deploy --schema ./prisma/schema.prisma
-)
+pushd "$ROOT/backend"
+"$NPM_BIN" exec --yes --package=node@22.24.0 -- node --version
+"$NPM_BIN" exec --yes --package=node@22.24.0 -- node ../node_modules/prisma/build/index.js generate --schema ./prisma/schema.prisma
+"$NPM_BIN" exec --yes --package=node@22.24.0 -- node ../node_modules/prisma/build/index.js migrate deploy --schema ./prisma/schema.prisma
+popd
 "$NPM_BIN" run build:frontend
 
 mkdir -p backend/uploads backend/private-uploads
