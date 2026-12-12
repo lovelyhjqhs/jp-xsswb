@@ -4,6 +4,14 @@ set -u
 LOG_FILE="/var/log/jp-wiki-health.log"
 MAX_BYTES=$((5 * 1024 * 1024))
 
+# Do not call this a failed healthcheck while a deployment is replacing
+# services or frontend files. Deployment and healthcheck share this lock.
+exec 8>/var/lock/jp-wiki-deploy.lock
+if ! flock -n 8; then
+  printf '%s action=skip reason=deployment_in_progress\n' "$(date -Is)" >> "$LOG_FILE"
+  exit 0
+fi
+
 if [[ -f "$LOG_FILE" ]] && (( $(stat -c %s "$LOG_FILE") > MAX_BYTES )); then
   tail -n 2000 "$LOG_FILE" > "${LOG_FILE}.tmp"
   mv "${LOG_FILE}.tmp" "$LOG_FILE"
