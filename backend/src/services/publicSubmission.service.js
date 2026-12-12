@@ -283,9 +283,9 @@ export async function createLostFoundItem(body, files, context = {}) {
   try {
     item = await prisma.item.create({
       data: {
-        userId: null, type: body.type, title: body.title, description: body.description,
-        features: body.features || null, area: body.area || null, categoryId, location: body.location,
-        happenedAt: body.happenedAt, contactType: body.contactType || null, contactValue: body.contactValue || null,
+        userId: null, type: body.type, title: body.title, description: body.description || body.title,
+        features: body.features || null, area: body.area || null, categoryId, location: body.location || '未填写',
+        happenedAt: body.happenedAt || new Date(), contactType: body.contactType || null, contactValue: body.contactValue || null,
         status: 'pending', publicAllowed: false, queryNo: no, queryCredentialHash: sha256(credential),
         idempotencyKeyHash, contentFingerprint: fingerprint, attachments,
         queryExpiresAt: queryExpiresAt(),

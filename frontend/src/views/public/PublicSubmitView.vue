@@ -30,7 +30,7 @@ const kind = computed(() => {
 const isFound = computed(() => route.path.endsWith('/found'));
 const title = computed(() => ({
   canteen: '提交食堂意见',
-  lost: isFound.value ? '拾物登记' : '报失登记',
+  lost: form.type === 'found' ? '拾物登记' : '报失登记',
   inquiry: '提交招领线索',
   mailbox: '写信给学生事务部',
 }[kind.value]));
@@ -48,14 +48,13 @@ const form = reactive({
   area: '',
   type: isFound.value ? 'found' : 'lost',
   title: '',
-  features: '',
   location: '',
   happenedAt: '',
   itemNo: '',
   website: '',
 });
 
-const needsIdentity = computed(() => form.submitMode === 'signed' && kind.value !== 'inquiry');
+const needsIdentity = computed(() => form.submitMode === 'signed' && ['canteen', 'mailbox'].includes(kind.value));
 const isMailbox = computed(() => kind.value === 'mailbox');
 const isLost = computed(() => kind.value === 'lost');
 const maxAttachments = 3;
@@ -80,6 +79,9 @@ onMounted(loadCategories);
 watch(kind, () => {
   form.categoryId = '';
   loadCategories();
+});
+watch(isFound, (found) => {
+  form.type = found ? 'found' : 'lost';
 });
 
 async function copyReceiptCode() {
@@ -112,9 +114,7 @@ function validate() {
   if (isMailbox.value && (!form.subject.trim() || !form.content.trim())) return '请填写主题和内容';
   if (kind.value === 'canteen' && !form.content.trim()) return '请填写意见内容';
   if (kind.value === 'inquiry' && !form.content.trim()) return '请填写留言内容';
-  if (isLost.value && (!form.title.trim() || !form.area || !form.features.trim() || !form.location.trim() || !form.happenedAt)) {
-    return '请填写物品名称、区域、物品特征、地点和时间';
-  }
+  if (isLost.value && (!form.type || !form.title.trim())) return '请选择提交方式并填写物品名称';
   if (form.content.trim().length > 2000) return '内容不能超过 2000 个字';
   if (form.subject.trim().length > 160) return '主题不能超过 160 个字';
   return '';
@@ -160,7 +160,12 @@ function buildPayload() {
     idempotencyKey: idempotencyKey.value,
   };
   if (kind.value === 'inquiry') payload.message = payload.content;
-  if (isLost.value) payload.description = payload.content || payload.features;
+  if (isLost.value) {
+    payload.title = form.title.trim();
+    payload.description = form.title.trim();
+    payload.content = undefined;
+    payload.features = undefined;
+  }
   return payload;
 }
 
@@ -216,14 +221,21 @@ function retry() {
 
     <section v-else class="form-panel">
       <el-form label-position="top" @submit.prevent="submit">
-        <el-form-item v-if="kind !== 'inquiry'" label="提交方式" required>
+        <el-form-item v-if="isLost" label="提交方式" required>
+          <el-radio-group v-model="form.type" aria-label="提交方式">
+            <el-radio value="lost">报失</el-radio>
+            <el-radio value="found">拾物</el-radio>
+          </el-radio-group>
+        </el-form-item>
+
+        <el-form-item v-else-if="kind !== 'inquiry'" label="提交方式" required>
           <el-radio-group v-model="form.submitMode" aria-label="提交方式">
             <el-radio value="anonymous">匿名提交</el-radio>
             <el-radio value="signed">署名提交</el-radio>
           </el-radio-group>
         </el-form-item>
 
-        <el-alert class="privacy-alert" title="匿名投稿不要求姓名和班级；署名资料仅供管理员处理，不会出现在公开页面。" type="info" :closable="false" />
+        <el-alert v-if="!isLost && kind !== 'inquiry'" class="privacy-alert" title="匿名投稿不要求姓名和班级；署名资料仅供管理员处理，不会出现在公开页面。" type="info" :closable="false" />
 
         <div v-if="needsIdentity" class="form-grid">
           <el-form-item label="班级" required><el-input v-model="form.className" maxlength="80" autocomplete="off" /></el-form-item>
@@ -237,19 +249,21 @@ function retry() {
           </el-select>
         </el-form-item>
 
-        <el-form-item v-if="isLost" label="物品名称" required><el-input v-model="form.title" maxlength="60" /></el-form-item>
+        <el-form-item v-if="isLost" label="物品名称" required>
+          <el-input v-model="form.title" type="textarea" :rows="2" maxlength="60" show-word-limit placeholder="例如：黑色雨伞，带白色贴纸" />
+          <p class="field-tip">物品名称中可一并填写颜色、外观等明显特征。</p>
+        </el-form-item>
         <div v-if="isLost" class="form-grid">
-          <el-form-item label="区域" required>
+          <el-form-item label="区域（可选）">
             <el-select v-model="form.area" placeholder="选择区域">
               <el-option label="A 区" value="A" /><el-option label="B 区" value="B" /><el-option label="D 区" value="D" />
             </el-select>
           </el-form-item>
-          <el-form-item label="发生时间" required>
+          <el-form-item label="发生时间（可选）">
             <el-date-picker v-model="form.happenedAt" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" />
           </el-form-item>
         </div>
-        <el-form-item v-if="isLost" label="地点" required><el-input v-model="form.location" maxlength="160" /></el-form-item>
-        <el-form-item v-if="isLost" label="物品特征" required><el-input v-model="form.features" type="textarea" :rows="4" maxlength="1000" show-word-limit /></el-form-item>
+        <el-form-item v-if="isLost" label="地点（可选）"><el-input v-model="form.location" maxlength="160" placeholder="例如：图书馆三楼" /></el-form-item>
 
         <div class="form-grid">
           <el-form-item label="联系方式类型">
@@ -260,7 +274,7 @@ function retry() {
           <el-form-item label="联系方式"><el-input v-model="form.contactValue" maxlength="160" autocomplete="off" placeholder="可选" /></el-form-item>
         </div>
 
-        <el-form-item label="内容" required><el-input v-model="form.content" type="textarea" :rows="6" maxlength="2000" show-word-limit placeholder="请尽量具体描述" /></el-form-item>
+        <el-form-item v-if="!isLost" label="内容" required><el-input v-model="form.content" type="textarea" :rows="6" maxlength="2000" show-word-limit placeholder="请尽量具体描述" /></el-form-item>
 
         <el-form-item v-if="isMailbox" label="公开意愿">
           <el-checkbox v-model="form.publicAllowed">允许审核通过后公开内容</el-checkbox>

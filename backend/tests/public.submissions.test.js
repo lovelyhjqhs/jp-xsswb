@@ -136,6 +136,29 @@ describe('游客投稿', () => {
     expect(publicList.body.data.list).toHaveLength(0);
   });
 
+  it('游客失物登记只强制要求提交方式和物品名称', async () => {
+    await createCategory({ name: '简化登记测试' });
+    const missingType = await submit('/api/public/lost-found/items', {
+      title: '黑色雨伞',
+    }, { key: 'lost-item-minimal-missing-type' });
+    expect(missingType.status).toBe(400);
+
+    const response = await submit('/api/public/lost-found/items', {
+      type: 'lost',
+      title: '黑色雨伞，带白色贴纸',
+    }, { key: 'lost-item-minimal-001' });
+    expect(response.status, JSON.stringify(response.body)).toBe(201);
+
+    const saved = await prisma.item.findUnique({ where: { queryNo: response.body.data.queryNo } });
+    expect(saved).toEqual(expect.objectContaining({
+      type: 'lost',
+      title: '黑色雨伞，带白色贴纸',
+      description: '黑色雨伞，带白色贴纸',
+      location: '未填写',
+    }));
+    expect(saved.happenedAt).toBeInstanceOf(Date);
+  });
+
   it('附件只接受有效图片类型', async () => {
     const response = await submit('/api/public/canteen-feedback', {
       submitMode: 'anonymous',
