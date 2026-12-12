@@ -1,0 +1,21 @@
+[Unit]
+Description=Campus WWW Node backend
+After=network.target mysql.service
+
+[Service]
+Type=simple
+User=www
+Group=www
+WorkingDirectory=/www/wwwroot/www.classout.asia/backend
+Environment=NODE_ENV=production
+Environment=NODE_OPTIONS=--max-old-space-size=384
+ExecStart=/www/server/nodejs/v26.15.0/bin/node --env-file=.env src/server.js
+Restart=always
+RestartSec=5
+MemoryHigh=320M
+MemoryMax=512M
+StandardOutput=append:/www/wwwlogs/nodejs/www_classout_asia.log
+StandardError=append:/www/wwwlogs/nodejs/www_classout_asia.log
+
+[Install]
+WantedBy=multi-user.target

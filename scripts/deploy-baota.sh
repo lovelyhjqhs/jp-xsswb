@@ -6,6 +6,14 @@ NODE_BIN="/www/server/nodejs/v26.15.0/bin/node"
 NPM_BIN="/www/server/nodejs/v26.15.0/bin/npm"
 STATUS_FILE="$ROOT/frontend/dist/deploy-status.txt"
 export PATH="/www/server/nodejs/v26.15.0/bin:$ROOT/node_modules/.bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=384}"
+export UV_THREADPOOL_SIZE="${UV_THREADPOOL_SIZE:-2}"
+
+exec 9>/var/lock/jp-wiki-deploy.lock
+if ! flock -n 9; then
+  echo "Another JP Wiki deployment is already running; skipping this delivery."
+  exit 0
+fi
 
 cd "$ROOT"
 mkdir -p "$(dirname "$STATUS_FILE")"
@@ -18,6 +26,31 @@ on_error() {
 }
 
 trap on_error ERR
+
+fetch_frontend_artifact() {
+  local commit fetched tmp attempt
+  commit="$(git rev-parse HEAD)"
+  for attempt in {1..60}; do
+    if git fetch --quiet --force origin deploy-dist:refs/remotes/origin/deploy-dist 2>/dev/null; then
+      fetched="$(git show origin/deploy-dist:deploy-commit.txt 2>/dev/null || true)"
+      if [[ "$fetched" == "$commit" ]]; then
+        tmp="$(mktemp -d /tmp/jp-wiki-dist.XXXXXX)"
+        if git archive --format=tar origin/deploy-dist | tar -xf - -C "$tmp" && [[ -f "$tmp/index.html" ]]; then
+          rm -rf "$ROOT/frontend/dist"
+          mkdir -p "$ROOT/frontend/dist"
+          cp -a "$tmp/." "$ROOT/frontend/dist/"
+          rm -rf "$tmp"
+          echo "Using GitHub Actions frontend artifact for $commit"
+          return 0
+        fi
+        rm -rf "$tmp"
+      fi
+    fi
+    sleep 5
+  done
+  echo "Timed out waiting for deploy-dist artifact for $commit" >&2
+  return 1
+}
 
 lock_hash="$(sha256sum package-lock.json | awk '{print $1}')"
 stamp="$ROOT/node_modules/.jp-lock-hash"
@@ -55,16 +88,17 @@ if ! "$NPM_BIN" exec --yes --package=node@22.24.0 -- node ../node_modules/prisma
 fi
 popd
 "$NPM_BIN" run db:content
-"$NPM_BIN" run build:frontend
+fetch_frontend_artifact
 
 mkdir -p backend/uploads backend/private-uploads
 chown -R www:www "$ROOT"
 
+bash "$ROOT/scripts/install-server-services.sh"
 bash "$ROOT/scripts/restart-baota.sh"
 
 install -m 644 "$ROOT/deploy/baota/jp.classout.asia.conf" /www/server/panel/vhost/nginx/jp.classout.asia.conf
 /www/server/nginx/sbin/nginx -t -c /www/server/nginx/conf/nginx.conf
-/etc/init.d/nginx reload
+systemctl reload bt-nginx
 
 trap - ERR
 printf 'success %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$STATUS_FILE"

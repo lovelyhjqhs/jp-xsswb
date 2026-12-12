@@ -12,6 +12,7 @@ export default [
       '**/coverage/**',
       'backend/uploads*/**',
       'backend/prisma/migrations/**',
+      '.deploy_tmp/**',
     ],
   },
   js.configs.recommended,

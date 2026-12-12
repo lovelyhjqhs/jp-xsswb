@@ -3,4 +3,4 @@ PATH=/www/wwwroot/jp.classout.asia/node_modules/.bin:/www/server/nodejs/v26.15.0
 export PATH
 export NODE_PROJECT_NAME="jp_classout_asia"
 
-bash /www/wwwroot/jp.classout.asia/scripts/restart-baota.sh
+exec /usr/bin/sudo -n /usr/bin/systemctl restart jp-wiki-backend.service

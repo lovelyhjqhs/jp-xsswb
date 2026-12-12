@@ -1,0 +1,4 @@
+www ALL=(root) NOPASSWD: /usr/bin/systemctl restart campus-www-backend.service
+www ALL=(root) NOPASSWD: /usr/bin/systemctl restart jp-wiki-backend.service
+www ALL=(root) NOPASSWD: /usr/bin/systemctl status campus-www-backend.service
+www ALL=(root) NOPASSWD: /usr/bin/systemctl status jp-wiki-backend.service

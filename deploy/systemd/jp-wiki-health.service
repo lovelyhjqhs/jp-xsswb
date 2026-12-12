@@ -1,0 +1,7 @@
+[Unit]
+Description=JP Wiki health monitor
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/jp-wiki-healthcheck.sh
