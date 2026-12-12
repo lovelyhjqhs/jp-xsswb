@@ -180,20 +180,8 @@ async function usableMailboxCategory(categoryId) {
   return category?.id ?? null;
 }
 
-async function usableItemCategory(categoryId) {
-  if (categoryId) {
-    const category = await prisma.category.findFirst({ where: { id: categoryId, enabled: true }, select: { id: true } });
-    if (!category) throw ApiError.badRequest('物品分类不存在或已停用');
-    return category.id;
-  }
-  const category = await prisma.category.findFirst({ where: { enabled: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], select: { id: true } });
-  if (!category) throw ApiError.badRequest('暂未配置物品分类');
-  return category.id;
-}
-
 async function nextItemNo(area) {
-  const areaCode = area || 'X';
-  const prefix = `${areaCode}-`;
+  const prefix = `${area}-`;
   const rows = await prisma.item.findMany({
     where: { itemNo: { startsWith: prefix } },
     select: { itemNo: true },
@@ -294,8 +282,7 @@ export async function createMailboxMessage(body, files, context = {}) {
 export async function createLostFoundItem(body, files, context = {}) {
   assertHoneypot(body);
   const key = body.idempotencyKey || context.idempotencyKey;
-  const categoryId = await usableItemCategory(body.categoryId);
-  const { idempotencyKeyHash, fingerprint } = keyAndFingerprint(body, key, 'lost-found-item', { categoryId });
+  const { idempotencyKeyHash, fingerprint } = keyAndFingerprint(body, key, 'lost-found-item');
   const replay = await existingByIdempotency('item', idempotencyKeyHash, fingerprint, key, 'lost_found_item');
   if (replay) return replay;
   await assertRecentDuplicate('item', fingerprint);
@@ -308,7 +295,7 @@ export async function createLostFoundItem(body, files, context = {}) {
         item = await prisma.item.create({
           data: {
             userId: null, type: body.type, title: body.title, description: body.description || body.title,
-            features: body.features || null, area: body.area || null, categoryId, location: body.location || '未填写',
+            features: body.features || null, area: body.area || null, location: body.location || '未填写',
             happenedAt: body.happenedAt || new Date(), contactType: body.contactType || null, contactValue: body.contactValue || null,
             itemNo,
             status: 'pending', publicAllowed: false, queryNo: no, queryCredentialHash: sha256(credential),

@@ -25,13 +25,11 @@ tags:
   - name: 认证
   - name: 帖子
   - name: 我的
-  - name: 分类
   - name: 上传
   - name: 后台-概览
   - name: 后台-内容
   - name: 后台-用户
   - name: 后台-举报
-  - name: 后台-分类
   - name: 后台-名单
   - name: 运维
 
@@ -92,7 +90,7 @@ paths:
         - { in: query, name: area, schema: { type: string, enum: [A, B, D] } }
         - { in: query, name: type, schema: { type: string, enum: [lost, found] } }
         - { in: query, name: categoryId, schema: { type: integer, minimum: 1 } }
-        - { in: query, name: itemNo, schema: { type: string, maxLength: 40 } }
+        - { in: query, name: itemNo, schema: { type: string, pattern: '^[ABD]-[0-9]{3,}$' }, description: 区域编号，如 B-001 }
         - { in: query, name: features, schema: { type: string, maxLength: 100 } }
         - { in: query, name: status, schema: { type: string, enum: [open, resolved, published, claimed_returned, cleaned] } }
         - { in: query, name: dateFrom, schema: { type: string, format: date-time } }
@@ -129,7 +127,6 @@ paths:
         - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 }, description: 页码 }
         - { in: query, name: pageSize, schema: { type: integer, minimum: 1, maximum: 50, default: 12 }, description: 每页条数 }
         - { in: query, name: type, schema: { type: string, enum: [lost, found] }, description: lost=寻物，found=招领 }
-        - { in: query, name: categoryId, schema: { type: integer }, description: 分类 id }
         - { in: query, name: status, schema: { type: string, enum: [open, resolved] }, description: 只能传公开状态 }
         - { in: query, name: keyword, schema: { type: string, maxLength: 50 }, description: 标题 / 描述 / 地点模糊搜索 }
       responses:
@@ -164,12 +161,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: [type, title, description, categoryId, location, happenedAt, contactType, contactValue, images]
+              required: [type, title, description, location, happenedAt, contactType, contactValue, images]
               properties:
                 type: { type: string, enum: [lost, found] }
                 title: { type: string, minLength: 2, maxLength: 60 }
                 description: { type: string, minLength: 5, maxLength: 2000 }
-                categoryId: { type: integer }
                 location: { type: string, minLength: 2, maxLength: 100 }
                 happenedAt:
                   type: string
@@ -190,7 +186,6 @@ paths:
               type: found
               title: 捡到一张校园卡
               description: 在图书馆二楼自助借还机旁边捡到的，卡套是蓝色的
-              categoryId: 1
               location: 图书馆二楼
               happenedAt: '2026-10-23T06:00:00.000Z'
               contactType: wechat
@@ -256,7 +251,6 @@ paths:
                 type: { type: string, enum: [lost, found] }
                 title: { type: string, minLength: 2, maxLength: 60 }
                 description: { type: string, minLength: 5, maxLength: 2000 }
-                categoryId: { type: integer }
                 location: { type: string, minLength: 2, maxLength: 100 }
                 happenedAt: { type: string, format: date-time }
                 contactType: { type: string, enum: [wechat, qq, phone, other] }
@@ -355,26 +349,6 @@ paths:
                             items: { $ref: '#/components/schemas/ItemDetail' }
                           pagination: { $ref: '#/components/schemas/Pagination' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-
-  # ================= 分类 =================
-  /categories:
-    get:
-      tags: [分类]
-      summary: 分类列表（公开，仅启用的）
-      security: []
-      responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        items: { $ref: '#/components/schemas/Category' }
 
   # ================= 上传 =================
   /upload:
@@ -623,7 +597,7 @@ paths:
     get:
       tags: [后台-内容]
       summary: 获取失物匹配建议
-      description: 仅管理员可访问。系统按相反类型、区域、分类、名称/特征、地点和发生时间计算建议分数；联系方式和内部备注只出现在管理员 DTO。建议不会自动改变失物状态。
+      description: 仅管理员可访问。系统按相反类型、区域、编号、名称/特征、地点和发生时间计算建议分数；联系方式和内部备注只出现在管理员 DTO。建议不会自动改变失物状态。
       parameters:
         - { in: path, name: id, required: true, schema: { type: integer, minimum: 1 } }
         - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
@@ -868,85 +842,6 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '400': { $ref: '#/components/responses/ValidationError' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-
-  # ================= 后台：分类 =================
-  /admin/categories:
-    get:
-      tags: [后台-分类]
-      summary: 分类列表（含停用项与帖子数）
-      responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        items: { $ref: '#/components/schemas/AdminCategory' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-
-    post:
-      tags: [后台-分类]
-      summary: 新建分类
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [name]
-              properties:
-                name: { type: string, minLength: 1, maxLength: 30 }
-                sortOrder: { type: integer, minimum: 0, default: 0 }
-                enabled: { type: boolean, default: true }
-      responses:
-        '201': { $ref: '#/components/responses/Success' }
-        '400': { $ref: '#/components/responses/ValidationError' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '409': { $ref: '#/components/responses/Conflict' }
-
-  /admin/categories/{id}:
-    patch:
-      tags: [后台-分类]
-      summary: 更新分类
-      parameters:
-        - { in: path, name: id, required: true, schema: { type: integer } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                name: { type: string, minLength: 1, maxLength: 30 }
-                sortOrder: { type: integer, minimum: 0 }
-                enabled: { type: boolean }
-      responses:
-        '200': { $ref: '#/components/responses/Success' }
-        '400': { $ref: '#/components/responses/ValidationError' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-
-    delete:
-      tags: [后台-分类]
-      summary: 删除分类
-      description: 分类下还有帖子时拒绝删除（409），提示先迁移。
-      parameters:
-        - { in: path, name: id, required: true, schema: { type: integer } }
-      responses:
-        '200': { $ref: '#/components/responses/Success' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -1220,11 +1115,6 @@ components:
         updatedAt: { type: string, format: date-time }
         resolvedAt: { type: string, format: date-time, nullable: true }
         hasContact: { type: boolean }
-        category:
-          type: object
-          properties:
-            id: { type: integer }
-            name: { type: string }
         user:
           type: object
           description: 非本人时 name 已脱敏（王**）
@@ -1266,24 +1156,6 @@ components:
                 studentNo: { type: string }
                 name: { type: string }
                 status: { type: string }
-
-    Category:
-      type: object
-      properties:
-        id: { type: integer }
-        name: { type: string }
-        sortOrder: { type: integer }
-        enabled: { type: boolean }
-
-    AdminCategory:
-      allOf:
-        - $ref: '#/components/schemas/Category'
-        - type: object
-          properties:
-            _count:
-              type: object
-              properties:
-                items: { type: integer }
 
     Report:
       type: object

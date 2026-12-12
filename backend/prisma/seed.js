@@ -1,38 +1,14 @@
-// 初始化数据：初始分类 + 初始管理员
+// 初始化数据：唯一管理员
 // 幂等：可重复执行，不会产生重复数据，也不会重置已存在账号的密码。
 import bcrypt from 'bcrypt';
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
-// 与会话中约定的 7 个初始分类保持一致；sortOrder 决定前端展示顺序
-const CATEGORIES = [
-  { name: '证件卡类', sortOrder: 1 },
-  { name: '电子产品', sortOrder: 2 },
-  { name: '钥匙', sortOrder: 3 },
-  { name: '书籍文具', sortOrder: 4 },
-  { name: '衣物配饰', sortOrder: 5 },
-  { name: '水杯雨伞', sortOrder: 6 },
-  { name: '其他', sortOrder: 99 },
-];
-
 const BCRYPT_ROUNDS = 12;
 
 function seedError(message) {
   return Object.assign(new Error(message), { safeForLogs: true });
-}
-
-async function seedCategories() {
-  for (const category of CATEGORIES) {
-    await prisma.category.upsert({
-      where: { name: category.name },
-      // 已存在则只校正排序，避免覆盖管理员后续的改名/停用操作
-      update: { sortOrder: category.sortOrder },
-      create: category,
-    });
-  }
-  const total = await prisma.category.count();
-  console.log(`[seed] 分类就绪，共 ${total} 个`);
 }
 
 async function seedAdmin() {
@@ -72,7 +48,6 @@ async function seedAdmin() {
 }
 
 async function main() {
-  await seedCategories();
   await seedAdmin();
 }
 

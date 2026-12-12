@@ -17,7 +17,7 @@ export const monthParamSchema = z.object({
   month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, '月份格式应为 YYYY-MM'),
 });
 export const categoriesQuerySchema = z.object({
-  kind: optional(z.enum(['news', 'mailbox', 'canteen', 'lost_found'], { error: '分类类型不合法' })),
+  kind: optional(z.enum(['news', 'mailbox', 'canteen'], { error: '分类类型不合法' })),
 });
 
 export const newsQuerySchema = z
@@ -38,10 +38,9 @@ export const lostFoundQuerySchema = z
     pageSize,
     keyword: optional(z.string().trim().max(50)),
     type: optional(z.enum(['lost', 'found'])),
-    categoryId: optional(z.coerce.number().int().positive()),
     status: optional(z.enum(['open', 'resolved', 'published', 'claimed_returned', 'cleaned'])),
     area: optional(z.enum(['A', 'B', 'D'])),
-    itemNo: optional(z.string().trim().max(40).regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/, '编号格式不正确')),
+    itemNo: optional(z.string().trim().regex(/^[ABD]-\d{3,}$/i, '编号格式不正确')),
     features: optional(z.string().trim().max(100)),
     dateFrom: date,
     dateTo: date,
@@ -132,7 +131,6 @@ export const mailboxSubmissionSchema = z.object({
   contactType,
   contactValue,
   subject: z.string({ error: '请输入主题' }).trim().min(2, '主题至少 2 个字').max(160, '主题最多 160 个字'),
-  categoryId: optional(z.coerce.number().int().positive('分类 ID 不合法')),
   content: z.string({ error: '请输入信件内容' }).trim().min(2, '内容至少 2 个字').max(10000, '内容最多 10000 个字'),
   publicAllowed,
   website: honeypot,
@@ -145,8 +143,7 @@ export const lostFoundSubmissionSchema = z.object({
   title: z.string({ error: '请输入物品名称' }).trim().min(2, '物品名称至少 2 个字').max(60, '物品名称最多 60 个字'),
   description: optional(z.string().trim().max(5000, '描述最多 5000 个字')),
   features: optional(z.string().trim().max(2000, '特征最多 2000 个字')),
-  area: optional(z.enum(['A', 'B', 'D'], { error: '区域只能是 A、B 或 D' })),
-  categoryId: optional(z.coerce.number().int().positive('分类 ID 不合法')),
+  area: z.enum(['A', 'B', 'D'], { error: '请选择 A、B 或 D 区' }),
   location: optional(z.string().trim().max(100, '地点最多 100 个字')),
   happenedAt: optional(z.coerce.date().refine((value) => value <= new Date(), '发生时间不能晚于当前时间').refine((value) => value >= new Date('2000-01-01T00:00:00Z'), '发生时间过早')),
   contactType,

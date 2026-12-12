@@ -383,7 +383,6 @@ function onBatch(action) {
                   <span class="tag" :class="statusClass(row.status)">{{ statusText(row.status) }}</span>
                   <span v-if="row.area" class="tiny">{{ row.area }} 区</span>
                   <span v-if="row.itemNo" class="tiny">编号 {{ row.itemNo }}</span>
-                  <span class="tiny">{{ row.category?.name || '未分类' }}</span>
                 </div>
                 <p v-if="row.features" class="item-features">{{ row.features }}</p>
                 <p v-if="row.rejectReason" class="reject-reason">驳回原因：{{ row.rejectReason }}</p>

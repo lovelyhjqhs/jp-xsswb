@@ -63,7 +63,7 @@ const allowedAttachmentTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const receiptCode = computed(() => receipt.value?.queryCode || receipt.value?.queryNo || '');
 
 async function loadCategories() {
-  const categoryKind = kind.value === 'mailbox' ? 'mailbox' : (kind.value === 'lost' ? 'lost_found' : null);
+  const categoryKind = kind.value === 'mailbox' ? 'mailbox' : null;
   if (!categoryKind) {
     categories.value = [];
     return;
@@ -114,7 +114,7 @@ function validate() {
   if (isMailbox.value && (!form.subject.trim() || !form.content.trim())) return '请填写主题和内容';
   if (kind.value === 'canteen' && !form.content.trim()) return '请填写意见内容';
   if (kind.value === 'inquiry' && !form.content.trim()) return '请填写留言内容';
-  if (isLost.value && (!form.type || !form.title.trim())) return '请选择提交方式并填写物品名称';
+  if (isLost.value && (!form.type || !form.area || !form.title.trim())) return '请选择提交方式、区域并填写物品名称';
   if (form.content.trim().length > 2000) return '内容不能超过 2000 个字';
   if (form.subject.trim().length > 160) return '主题不能超过 160 个字';
   return '';
@@ -243,8 +243,8 @@ function retry() {
         </div>
 
         <el-form-item v-if="isMailbox" label="主题" required><el-input v-model="form.subject" maxlength="160" show-word-limit /></el-form-item>
-        <el-form-item v-if="isMailbox || isLost" :label="isMailbox ? '来信分类' : '物品分类'">
-          <el-select v-model="form.categoryId" clearable :placeholder="isMailbox ? '选择来信分类（可选）' : '选择物品分类（可选）'">
+        <el-form-item v-if="isMailbox" label="来信分类">
+          <el-select v-model="form.categoryId" clearable placeholder="选择来信分类（可选）">
             <el-option v-for="item in categories" :key="item.id || item.slug" :label="item.name" :value="item.id || item.slug" />
           </el-select>
         </el-form-item>
@@ -254,7 +254,7 @@ function retry() {
           <p class="field-tip">物品名称中可一并填写颜色、外观等明显特征。</p>
         </el-form-item>
         <div v-if="isLost" class="form-grid">
-          <el-form-item label="区域（可选）">
+          <el-form-item label="区域" required>
             <el-select v-model="form.area" placeholder="选择区域">
               <el-option label="A 区" value="A" /><el-option label="B 区" value="B" /><el-option label="D 区" value="D" />
             </el-select>

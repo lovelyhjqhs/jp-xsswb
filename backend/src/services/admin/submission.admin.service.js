@@ -52,7 +52,7 @@ const mailboxSelect = { ...commonSelect, submitMode: true, className: true, name
 function itemSelect() {
   return {
     id: true, queryNo: true, type: true, title: true, description: true, features: true,
-    area: true, itemNo: true, categoryId: true, location: true, happenedAt: true,
+    area: true, itemNo: true, location: true, happenedAt: true,
     contactType: true, contactValue: true, status: true, publicAllowed: true, attachments: true,
     rejectReason: true, submittedAt: true, createdAt: true, updatedAt: true,
     deletedAt: true,

@@ -139,7 +139,6 @@ export async function listUserItems({ userId, page = 1, pageSize = 20 }) {
         status: true,
         viewCount: true,
         createdAt: true,
-        category: { select: { id: true, name: true } },
       },
     }),
   ]);

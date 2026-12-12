@@ -39,11 +39,6 @@ const descriptionField = z
   .min(5, '描述至少 5 个字')
   .max(2000, '描述最多 2000 个字');
 
-const categoryIdField = z.coerce
-  .number({ error: '请选择分类' })
-  .int('分类 ID 不合法')
-  .positive('请选择分类');
-
 const locationField = z
   .string({ error: '请输入地点' })
   .trim()
@@ -74,7 +69,6 @@ export const createItemSchema = z
     type: z.enum(ITEM_TYPES, { error: '请选择类型：lost（寻物）或 found（招领）' }),
     title: titleField,
     description: descriptionField,
-    categoryId: categoryIdField,
     location: locationField,
     happenedAt: happenedAtField,
     contactType: contactTypeField,
@@ -97,7 +91,6 @@ export const updateItemSchema = z
     type: z.enum(ITEM_TYPES, { error: '请选择类型：lost（寻物）或 found（招领）' }).optional(),
     title: titleField.optional(),
     description: descriptionField.optional(),
-    categoryId: categoryIdField.optional(),
     location: locationField.optional(),
     happenedAt: happenedAtField.optional(),
     contactType: contactTypeField.optional(),
@@ -130,7 +123,6 @@ export const listItemsQuerySchema = z.object({
   page: optionalQuery(z.coerce.number().int().min(1, '页码从 1 开始')),
   pageSize: optionalQuery(z.coerce.number().int().min(1).max(50, '每页最多 50 条')),
   type: optionalQuery(z.enum(ITEM_TYPES, { error: '类型只能是 lost 或 found' })),
-  categoryId: optionalQuery(z.coerce.number().int().positive('分类 ID 不合法')),
   status: optionalQuery(z.enum(PUBLIC_STATUSES, { error: '状态只能是 open 或 resolved' })),
   keyword: optionalQuery(z.string().trim().max(50, '关键词最多 50 个字')),
 });

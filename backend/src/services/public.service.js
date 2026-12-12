@@ -86,8 +86,8 @@ export async function getCanteenReport(month) {
   return { ...report, photos: report.photos.map((photo) => publicMedia(photo.media)).filter(Boolean), feedback: feedback.filter((item) => item.publicContent).map((item) => ({ id: item.id, content: item.publicContent, submittedAt: item.submittedAt })) };
 }
 
-const itemSelect = { id: true, itemNo: true, area: true, type: true, title: true, description: true, features: true, location: true, happenedAt: true, status: true, createdAt: true, updatedAt: true, resolvedAt: true, category: { select: { id: true, name: true } }, images: { orderBy: { sortOrder: 'asc' }, select: { id: true, url: true, sortOrder: true } } };
-const itemDto = (item) => ({ id: item.id, itemNo: item.itemNo || `LF-${String(item.id).padStart(6, '0')}`, area: item.area, itemType: item.type, type: item.type, title: item.title, description: item.description, features: item.features || item.description, location: item.location, happenedAt: item.happenedAt, status: item.status, category: item.category, images: item.images.map((image) => ({ id: image.id, url: image.url.startsWith('/private-uploads/') ? `/api/public/lost-found/${item.id}/images/${image.id}` : image.url, altText: `${item.title} 图片 ${image.sortOrder + 1}` })), createdAt: item.createdAt, updatedAt: item.updatedAt, resolvedAt: item.resolvedAt });
+const itemSelect = { id: true, itemNo: true, area: true, type: true, title: true, description: true, features: true, location: true, happenedAt: true, status: true, createdAt: true, updatedAt: true, resolvedAt: true, images: { orderBy: { sortOrder: 'asc' }, select: { id: true, url: true, sortOrder: true } } };
+const itemDto = (item) => ({ id: item.id, itemNo: /^[ABD]-\d{3,}$/i.test(item.itemNo || '') ? item.itemNo : null, area: item.area, itemType: item.type, type: item.type, title: item.title, description: item.description, features: item.features || item.description, location: item.location, happenedAt: item.happenedAt, status: item.status, images: item.images.map((image) => ({ id: image.id, url: image.url.startsWith('/private-uploads/') ? `/api/public/lost-found/${item.id}/images/${image.id}` : image.url, altText: `${item.title} 图片 ${image.sortOrder + 1}` })), createdAt: item.createdAt, updatedAt: item.updatedAt, resolvedAt: item.resolvedAt });
 
 export async function getPublicLostFoundImage(itemId, imageId) {
   const image = await prisma.itemImage.findFirst({
@@ -130,23 +130,10 @@ export async function listLostFound(query = {}) {
   const requestedStatus = query.status ? statusMap[query.status] || query.status : null;
   const where = { publicAllowed: true, deletedAt: null, status: 'open' };
   if (requestedStatus && requestedStatus !== 'open') where.id = -1;
-  if (query.area) where.area = query.area; if (query.type) where.type = query.type; if (query.categoryId) where.categoryId = query.categoryId;
+  if (query.area) where.area = query.area; if (query.type) where.type = query.type;
   if (query.keyword) { const keyword = escapeLikePattern(query.keyword); where.OR = [{ title: { contains: keyword } }, { description: { contains: keyword } }, { features: { contains: keyword } }, { location: { contains: keyword } }, { itemNo: { contains: keyword } }]; }
   if (query.features) where.features = { contains: escapeLikePattern(query.features) };
-  if (query.itemNo) {
-    const generatedId = /^LF-(\d+)$/i.exec(query.itemNo)?.[1];
-    if (generatedId) {
-      const id = Number(generatedId);
-      if (!Number.isSafeInteger(id) || id < 1) throw ApiError.badRequest('编号格式不正确');
-      where.id = id;
-    } else if (/^\d+$/.test(query.itemNo)) {
-      const id = Number(query.itemNo);
-      if (!Number.isSafeInteger(id) || id < 1) throw ApiError.badRequest('编号格式不正确');
-      where.id = id;
-    } else {
-      where.itemNo = query.itemNo;
-    }
-  }
+  if (query.itemNo) where.itemNo = query.itemNo.toUpperCase();
   if (query.dateFrom || query.dateTo) {
     where.happenedAt = {};
     if (query.dateFrom) where.happenedAt.gte = query.dateFrom;
@@ -177,10 +164,6 @@ export async function listPublicMailbox(query = {}) {
 }
 
 export async function listPublicCategories(kind) {
-  if (kind === 'lost_found') {
-    const categories = await prisma.category.findMany({ where: { enabled: true }, select: { id: true, name: true, sortOrder: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] });
-    return categories.map((category) => ({ ...category, kind: 'lost_found', slug: String(category.id) }));
-  }
   return prisma.siteCategory.findMany({ where: { enabled: true, ...(kind ? { kind } : {}) }, select: { id: true, kind: true, name: true, slug: true, sortOrder: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] });
 }
 

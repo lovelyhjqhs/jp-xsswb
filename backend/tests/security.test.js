@@ -43,13 +43,13 @@ describe('安全响应头（helmet）', () => {
 
 describe('CORS 白名单', () => {
   it('白名单来源会拿到 CORS 响应头', async () => {
-    const response = await api().get('/api/categories').set('Origin', 'http://localhost:5173');
+    const response = await api().get('/api/health').set('Origin', 'http://localhost:5173');
 
     expect(response.headers['access-control-allow-origin']).toBe('http://localhost:5173');
   });
 
   it('非白名单来源不返回 CORS 头（浏览器会拦下）', async () => {
-    const response = await api().get('/api/categories').set('Origin', 'https://evil.example.com');
+    const response = await api().get('/api/health').set('Origin', 'https://evil.example.com');
 
     expect(response.headers['access-control-allow-origin']).toBeUndefined();
   });
@@ -67,7 +67,7 @@ describe('CORS 白名单', () => {
   });
 
   it('没有 Origin 的请求（curl / 服务端调用）不受影响', async () => {
-    const response = await api().get('/api/categories');
+    const response = await api().get('/api/health');
 
     expect(response.status).toBe(200);
   });
@@ -185,13 +185,11 @@ describe('越权防护', () => {
     const responses = await Promise.all([
       api().post(`/api/admin/items/${1}/approve`).set(bearer(studentToken)),
       api().patch(`/api/admin/users/${admin.id}/status`).set(bearer(studentToken)).send({ status: 'banned' }),
-      api().post('/api/admin/categories').set(bearer(studentToken)).send({ name: '越权分类' }),
     ]);
 
     for (const response of responses) {
       expect(response.status).toBe(403);
     }
-    expect(await prisma.category.count({ where: { name: '越权分类' } })).toBe(0);
   });
 });
 

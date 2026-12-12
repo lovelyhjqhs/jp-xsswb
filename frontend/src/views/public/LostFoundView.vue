@@ -2,13 +2,12 @@
 import { onMounted, reactive, ref } from 'vue';
 import { Refresh, Search, Warning } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
-import { listPublicCategories, listPublicLostFound } from '../../api/public.js';
+import { listPublicLostFound } from '../../api/public.js';
 import EmptyState from '../../components/EmptyState.vue';
 import { formatDateTime, typeShort } from '../../utils/format.js';
 
 const router = useRouter();
-const filters = reactive({ keyword: '', area: '', type: '', categoryId: '', itemNo: '', status: '', dateFrom: '', dateTo: '' });
-const categories = ref([]);
+const filters = reactive({ keyword: '', area: '', type: '', itemNo: '', status: '', dateFrom: '', dateTo: '' });
 const items = ref([]);
 const pagination = ref({ page: 1, pageSize: 12, total: 0 });
 const loading = ref(true);
@@ -42,9 +41,8 @@ async function load(page = 1) {
     loading.value = false;
   }
 }
-async function loadCategories() { try { categories.value = listOf(await listPublicCategories('lost_found')); } catch { categories.value = []; } }
 function reset() { Object.keys(filters).forEach((key) => { filters[key] = ''; }); load(1); }
-onMounted(() => { load(1); loadCategories(); });
+onMounted(() => { load(1); });
 </script>
 
 <template>
@@ -82,9 +80,6 @@ onMounted(() => { load(1); loadCategories(); });
           </el-select>
           <el-select v-model="filters.type" clearable placeholder="报失 / 拾物" aria-label="记录类型" @change="load(1)">
             <el-option label="报失" value="lost" /><el-option label="拾物" value="found" />
-          </el-select>
-          <el-select v-model="filters.categoryId" clearable placeholder="物品类型" aria-label="物品类型" @change="load(1)">
-            <el-option v-for="category in categories" :key="category.id || category.slug" :label="category.name" :value="category.id || category.slug" />
           </el-select>
           <el-input v-model="filters.itemNo" clearable placeholder="编号" aria-label="编号" @keyup.enter="load(1)" />
           <el-input v-model="filters.features" clearable placeholder="外观和特征" aria-label="外观和特征" @keyup.enter="load(1)" />

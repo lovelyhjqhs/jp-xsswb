@@ -30,7 +30,6 @@ const routes = [
       { path: 'items', name: 'admin-items', component: () => import('../views/admin/ItemsManageView.vue'), meta: { title: '内容管理' } },
       { path: 'site', name: 'admin-site', component: () => import('../views/admin/SiteManageView.vue'), meta: { title: '官网内容' } },
       { path: 'reports', name: 'admin-reports', component: () => import('../views/admin/ReportsManageView.vue'), meta: { title: '举报处理' } },
-      { path: 'categories', name: 'admin-categories', component: () => import('../views/admin/CategoriesManageView.vue'), meta: { title: '分类管理' } },
       { path: 'logs', name: 'admin-logs', component: () => import('../views/admin/AuditLogView.vue'), meta: { title: '操作日志' } },
     ],
   },

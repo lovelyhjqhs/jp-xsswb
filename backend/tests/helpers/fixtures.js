@@ -29,7 +29,8 @@ export async function allowRegistration(studentNo, name = '名单学生') {
 
 /** 造一个分类 */
 export async function createCategory({ name = '电子产品', sortOrder = 1, enabled = true } = {}) {
-  return prisma.category.create({ data: { name, sortOrder, enabled } });
+  // 物品分类功能已移除；保留兼容返回值供历史测试夹具引用。
+  return { id: 1, name, sortOrder, enabled };
 }
 
 /** 直接往库里塞一条帖子（用于构造各种状态，跳过发布接口的限频） */

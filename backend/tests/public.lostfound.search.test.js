@@ -59,13 +59,13 @@ afterAll(async () => {
 
 describe('GET /api/public/lost-found 公开检索与筛选', () => {
   it('只返回公开的 open 记录，隐藏已归还/清理记录并隔离敏感字段', async () => {
-    const visible = await createPublicItem({ title: '公开校园卡', itemNo: 'LF-PUBLIC-001', status: 'open' });
+    const visible = await createPublicItem({ title: '公开校园卡', itemNo: 'A-101', status: 'open' });
     const resolved = await createPublicItem({ title: '已归还钥匙', type: 'found', categoryId: categoryKeys.id, status: 'resolved' });
-    await createPublicItem({ title: '待审核卡片', status: 'pending', itemNo: 'LF-HIDDEN-001' });
-    await createPublicItem({ title: '已清理卡片', status: 'cleaned', itemNo: 'LF-HIDDEN-002' });
-    await createPublicItem({ title: '已下架卡片', status: 'offline', itemNo: 'LF-HIDDEN-003' });
-    await createPublicItem({ title: '管理员撤回卡片', publicAllowed: false, itemNo: 'LF-HIDDEN-004' });
-    await createPublicItem({ title: '已删除卡片', deletedAt: new Date(), itemNo: 'LF-HIDDEN-005' });
+    await createPublicItem({ title: '待审核卡片', status: 'pending', itemNo: 'A-102' });
+    await createPublicItem({ title: '已清理卡片', status: 'cleaned', itemNo: 'A-103' });
+    await createPublicItem({ title: '已下架卡片', status: 'offline', itemNo: 'A-104' });
+    await createPublicItem({ title: '管理员撤回卡片', publicAllowed: false, itemNo: 'A-105' });
+    await createPublicItem({ title: '已删除卡片', deletedAt: new Date(), itemNo: 'A-106' });
 
     const response = await api().get('/api/public/lost-found');
 
@@ -89,14 +89,14 @@ describe('GET /api/public/lost-found 公开检索与筛选', () => {
       title: '蓝色校园卡',
       type: 'lost',
       area: 'B',
-      itemNo: 'LF-B-CARD-001',
+      itemNo: 'B-101',
       features: '透明卡套，边角有星形贴纸',
       happenedAt: new Date('2026-11-08T10:00:00.000Z'),
     });
     await createPublicItem({
       title: '蓝色校园卡（其他区域）',
       area: 'A',
-      itemNo: 'LF-A-CARD-002',
+      itemNo: 'A-201',
       features: '透明卡套',
       happenedAt: new Date('2026-11-08T10:00:00.000Z'),
     });
@@ -105,7 +105,7 @@ describe('GET /api/public/lost-found 公开检索与筛选', () => {
       type: 'found',
       area: 'B',
       categoryId: categoryKeys.id,
-      itemNo: 'LF-B-KEY-003',
+      itemNo: 'B-102',
       features: '带红色钥匙扣',
       happenedAt: new Date('2026-11-07T10:00:00.000Z'),
     });
@@ -114,7 +114,7 @@ describe('GET /api/public/lost-found 公开检索与筛选', () => {
       keyword: '星形贴纸',
       area: 'B',
       type: 'lost',
-      itemNo: 'LF-B-CARD-001',
+      itemNo: 'B-101',
       features: '星形',
       dateFrom: '2026-11-08T00:00:00.000Z',
       dateTo: '2026-11-08T23:59:59.999Z',
@@ -131,15 +131,15 @@ describe('GET /api/public/lost-found 公开检索与筛选', () => {
     const invalidDateRange = await api().get('/api/public/lost-found').query({ dateFrom: '2026-11-10', dateTo: '2026-11-01' });
     expect(invalidDateRange.status).toBe(400);
 
-    const empty = await api().get('/api/public/lost-found').query({ itemNo: 'LF-NOT-FOUND-999', page: 2, pageSize: 10 });
+    const empty = await api().get('/api/public/lost-found').query({ itemNo: 'B-999', page: 2, pageSize: 10 });
     expect(empty.status).toBe(200);
     expect(empty.body.data.list).toEqual([]);
     expect(empty.body.data.pagination).toEqual({ page: 2, pageSize: 10, total: 0, totalPages: 1 });
   });
 
   it('SQL 注入形态的关键词按普通文本处理，不扩大检索结果', async () => {
-    await createPublicItem({ title: '普通公开记录', itemNo: 'LF-SQL-SAFE-001' });
-    await createPublicItem({ title: '另一条公开记录', itemNo: 'LF-SQL-SAFE-002' });
+    await createPublicItem({ title: '普通公开记录', itemNo: 'A-301' });
+    await createPublicItem({ title: '另一条公开记录', itemNo: 'A-302' });
 
     const response = await api().get('/api/public/lost-found').query({ keyword: "' OR 1=1 --" });
 
@@ -157,10 +157,10 @@ describe('GET /api/public/lost-found/:id 公开详情隔离', () => {
   });
 
   it('公开详情只返回公开 DTO，不返回联系方式和内部字段', async () => {
-    const visible = await createPublicItem({ title: '公开详情记录', itemNo: 'LF-DETAIL-001' });
+    const visible = await createPublicItem({ title: '公开详情记录', itemNo: 'D-301' });
     const response = await api().get(`/api/public/lost-found/${visible.id}`);
     expect(response.status).toBe(200);
-    expect(response.body.data).toEqual(expect.objectContaining({ id: visible.id, itemNo: 'LF-DETAIL-001' }));
+    expect(response.body.data).toEqual(expect.objectContaining({ id: visible.id, itemNo: 'D-301' }));
     expect(response.body.data).not.toHaveProperty('contactValue');
     expect(response.body.data).not.toHaveProperty('rejectReason');
     expect(response.body.data).not.toHaveProperty('user');

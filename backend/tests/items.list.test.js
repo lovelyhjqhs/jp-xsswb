@@ -106,13 +106,6 @@ describe('GET /api/items —— 筛选', () => {
     expect(res.body.data.list[0].type).toBe('found');
   });
 
-  it('按 categoryId 过滤', async () => {
-    const res = await api().get(`/api/items?categoryId=${categoryB.id}`);
-
-    expect(res.body.data.list).toHaveLength(1);
-    expect(res.body.data.list[0].category.id).toBe(categoryB.id);
-  });
-
   it('按 status 过滤（resolved）', async () => {
     const res = await api().get('/api/items?status=resolved');
 
@@ -163,7 +156,7 @@ describe('GET /api/items —— 筛选', () => {
   });
 
   it('多个条件组合生效', async () => {
-    const res = await api().get(`/api/items?type=lost&categoryId=${categoryA.id}`);
+    const res = await api().get('/api/items?type=lost');
 
     expect(res.body.data.list).toHaveLength(1);
     expect(res.body.data.list[0].id).toBe(openItem.id);

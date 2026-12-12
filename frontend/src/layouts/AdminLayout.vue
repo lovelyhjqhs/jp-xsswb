@@ -6,7 +6,6 @@ import {
   DataLine,
   Document,
   EditPen,
-  Files,
   Fold,
   Tickets,
   Warning,
@@ -23,7 +22,6 @@ const MENU = [
   { path: '/admin/items', title: '内容管理', icon: Document },
   { path: '/admin/site', title: '官网内容', icon: EditPen },
   { path: '/admin/reports', title: '举报处理', icon: Warning },
-  { path: '/admin/categories', title: '分类管理', icon: Files },
   { path: '/admin/logs', title: '操作日志', icon: Tickets },
 ];
 

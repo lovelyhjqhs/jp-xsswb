@@ -33,7 +33,6 @@ const ADMIN_ITEM_SELECT = {
   contactType: true,
   contactValue: true,
   internalNote: true,
-  category: { select: { id: true, name: true } },
   user: { select: { id: true, studentNo: true, name: true, status: true } },
   images: { select: { id: true, url: true }, orderBy: { sortOrder: 'asc' } },
   _count: { select: { reports: true } },
@@ -74,7 +73,6 @@ export async function listItemsForAdmin(query) {
   if (query.status) where.status = query.status;
   if (query.type) where.type = query.type;
   if (query.area) where.area = query.area;
-  if (query.categoryId) where.categoryId = query.categoryId;
   if (query.itemNo) where.itemNo = query.itemNo;
   if (query.dateFrom || query.dateTo) {
     where.happenedAt = {};

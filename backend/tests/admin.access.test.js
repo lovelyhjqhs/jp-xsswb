@@ -28,7 +28,6 @@ const ADMIN_ENDPOINTS = [
   ['get', '/api/admin/users'],
   ['get', '/api/admin/users/1/items'],
   ['get', '/api/admin/reports'],
-  ['get', '/api/admin/categories'],
   ['get', '/api/admin/whitelist'],
   ['post', '/api/admin/items/batch'],
   ['post', '/api/admin/items/1/approve'],
@@ -39,9 +38,6 @@ const ADMIN_ENDPOINTS = [
   ['patch', '/api/admin/users/1/status'],
   ['post', '/api/admin/users/1/reset-password'],
   ['post', '/api/admin/reports/1/handle'],
-  ['post', '/api/admin/categories'],
-  ['patch', '/api/admin/categories/1'],
-  ['delete', '/api/admin/categories/1'],
   ['post', '/api/admin/whitelist/preview'],
   ['post', '/api/admin/whitelist/import'],
 ];

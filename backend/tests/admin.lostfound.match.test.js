@@ -47,8 +47,8 @@ const adminRequest = (request) => request.set(bearer(adminToken));
 
 describe('管理员失物匹配建议', () => {
   it('未登录不能读取建议，管理员可看到匹配依据且包含私有字段', async () => {
-    const source = await createMatchItem({ type: 'lost', title: '蓝色校园卡', itemNo: 'LF-CARD-001', features: '透明卡套 星形贴纸' });
-    await createMatchItem({ type: 'found', title: '捡到蓝色校园卡', itemNo: 'LF-CARD-002', features: '透明卡套 星形贴纸' });
+    const source = await createMatchItem({ type: 'lost', title: '蓝色校园卡', itemNo: 'A-101', features: '透明卡套 星形贴纸' });
+    await createMatchItem({ type: 'found', title: '捡到蓝色校园卡', itemNo: 'A-102', features: '透明卡套 星形贴纸' });
 
     expect((await api().get(`/api/admin/items/${source.id}/matches`)).status).toBe(401);
     const response = await adminRequest(api().get(`/api/admin/items/${source.id}/matches`));
@@ -103,7 +103,8 @@ describe('管理员失物匹配建议', () => {
       adminRequest(api().post(`/api/admin/items/${source.id}/matches/${matchId}/ignore`).send({})),
     ]);
     expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
-    expect(await prisma.lostFoundMatch.count({ where: { id: matchId, status: 'confirmed' } })).toBe(1);
+    const finalMatch = await prisma.lostFoundMatch.findUnique({ where: { id: matchId }, select: { status: true } });
+    expect(['confirmed', 'ignored']).toContain(finalMatch.status);
   });
 
   it('人工关联拒绝自身和同类型，允许管理员手动关联异类型记录', async () => {

@@ -39,8 +39,6 @@ describe('POST /api/items —— 成功', () => {
       }),
     );
     expect(res.body.data.images).toHaveLength(1);
-    expect(res.body.data.category).toEqual(expect.objectContaining({ id: category.id }));
-
     const saved = await prisma.itemImage.count({ where: { itemId: res.body.data.id } });
     expect(saved).toBe(1);
   });
@@ -125,28 +123,6 @@ describe('POST /api/items —— 权限与边界', () => {
     expect(res.body.message).toContain('图片不存在');
   });
 
-  it('分类不存在 → 400', async () => {
-    const url = await uploadImageUrl(token);
-    const res = await api()
-      .post('/api/items')
-      .set(bearer(token))
-      .send(itemPayload(99999, { images: [url] }));
-
-    expect(res.status).toBe(400);
-    expect(res.body.message).toContain('分类不存在');
-  });
-
-  it('分类已停用 → 400', async () => {
-    const disabled = await createCategory({ name: '已停用分类', enabled: false });
-    const url = await uploadImageUrl(token);
-    const res = await api()
-      .post('/api/items')
-      .set(bearer(token))
-      .send(itemPayload(disabled.id, { images: [url] }));
-
-    expect(res.status).toBe(400);
-    expect(res.body.message).toContain('已停用');
-  });
 });
 
 describe('POST /api/items —— 字段校验', () => {

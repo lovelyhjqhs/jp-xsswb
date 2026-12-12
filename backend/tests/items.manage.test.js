@@ -135,19 +135,6 @@ describe('PUT /api/items/:id', () => {
     expect(res.body.data.some((e) => e.field === 'contactValue')).toBe(true);
   });
 
-  it('改成已停用的分类 → 400', async () => {
-    const disabled = await createCategory({ name: '停用分类', enabled: false });
-    const item = await createItemRecord({ userId: owner.id, categoryId: category.id });
-
-    const res = await api()
-      .put(`/api/items/${item.id}`)
-      .set(bearer(ownerToken))
-      .send({ categoryId: disabled.id });
-
-    expect(res.status).toBe(400);
-    expect(res.body.message).toContain('已停用');
-  });
-
   it('帖子不存在 → 404', async () => {
     const res = await api()
       .put('/api/items/999999')

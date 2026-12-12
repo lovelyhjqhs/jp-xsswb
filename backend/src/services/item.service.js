@@ -35,7 +35,6 @@ const LIST_SELECT = {
   updatedAt: true,
   resolvedAt: true,
   contactType: true,
-  category: { select: { id: true, name: true } },
   user: { select: { id: true, name: true } },
   images: IMAGE_SELECT,
 };
@@ -77,16 +76,6 @@ export function toItemDto(item, viewer = null) {
   return dto;
 }
 
-/** 分类必须存在且处于启用状态 */
-async function assertCategoryUsable(categoryId) {
-  const category = await prisma.category.findUnique({
-    where: { id: categoryId },
-    select: { id: true, enabled: true },
-  });
-  if (!category) throw ApiError.badRequest('分类不存在');
-  if (!category.enabled) throw ApiError.badRequest('该分类已停用，请选择其他分类');
-}
-
 /** 校验 1-5 张图片的地址 */
 async function assertImagesUsable(urls) {
   for (const url of urls) {
@@ -124,7 +113,6 @@ function buildImageCreate(urls) {
 /** 发布帖子 */
 export async function createItem(user, payload) {
   await assertDailyQuota(user.id);
-  await assertCategoryUsable(payload.categoryId);
   await assertImagesUsable(payload.images);
 
   // 发布即上线；开启审核时先进入 pending
@@ -136,7 +124,6 @@ export async function createItem(user, payload) {
       type: payload.type,
       title: payload.title,
       description: payload.description,
-      categoryId: payload.categoryId,
       location: payload.location,
       happenedAt: payload.happenedAt,
       contactType: payload.contactType,
@@ -161,7 +148,6 @@ export async function listItems(query) {
 
   const where = { status: query.status ?? { in: PUBLIC_STATUSES } };
   if (query.type) where.type = query.type;
-  if (query.categoryId) where.categoryId = query.categoryId;
 
   if (query.keyword) {
     // 转义 % 和 _，避免用户用通配符扫全表
@@ -230,7 +216,6 @@ export async function updateItem(itemId, user, payload) {
     throw new ApiError(CODE.CONFLICT, '当前状态不允许编辑', 409);
   }
 
-  if (payload.categoryId) await assertCategoryUsable(payload.categoryId);
   if (payload.images) await assertImagesUsable(payload.images);
 
   const { images, ...fields } = payload;

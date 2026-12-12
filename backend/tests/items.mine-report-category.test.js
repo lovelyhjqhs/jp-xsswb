@@ -19,7 +19,6 @@ beforeEach(async () => {
   ownerToken = await loginAs('20240601');
   otherToken = await loginAs('20240602');
 });
-
 afterAll(async () => {
   await prisma.$disconnect();
 });
@@ -159,25 +158,5 @@ describe('POST /api/items/:id/report', () => {
     const res = await api().post(`/api/items/${item.id}/report`).send({ reason: '匿名举报' });
 
     expect(res.status).toBe(401);
-  });
-});
-
-describe('GET /api/categories', () => {
-  it('公开可访问，按 sortOrder 排序，不返回停用的分类', async () => {
-    await createCategory({ name: '书籍文具', sortOrder: 3 });
-    await createCategory({ name: '电子产品', sortOrder: 2 });
-    await createCategory({ name: '已停用', sortOrder: 4, enabled: false });
-
-    const res = await api().get('/api/categories');
-
-    expect(res.status).toBe(200);
-    const names = res.body.data.map((item) => item.name);
-    expect(names).toEqual(['证件卡类', '电子产品', '书籍文具']);
-    expect(names).not.toContain('已停用');
-  });
-
-  it('无需登录', async () => {
-    const res = await api().get('/api/categories');
-    expect(res.status).toBe(200);
   });
 });

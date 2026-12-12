@@ -2,7 +2,6 @@
 import { Router } from 'express';
 import adminRoutes from './admin.routes.js';
 import authRoutes from './auth.routes.js';
-import categoryRoutes from './category.routes.js';
 import docsRoutes from './docs.routes.js';
 import itemRoutes from './item.routes.js';
 import meRoutes from './me.routes.js';
@@ -35,7 +34,6 @@ router.get('/health', async (_req, res, next) => {
 if (env.NODE_ENV === 'test') {
   router.use('/auth', authRoutes);
   router.use('/items', itemRoutes);
-  router.use('/categories', categoryRoutes);
   router.use('/upload', uploadRoutes);
   router.use('/me', meRoutes);
 }

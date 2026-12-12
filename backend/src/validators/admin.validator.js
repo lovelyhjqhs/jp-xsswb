@@ -22,8 +22,7 @@ export const adminItemsQuerySchema = z.object({
   status: optionalQuery(z.enum(ITEM_STATUSES, { error: '状态取值不合法' })),
   type: optionalQuery(z.enum(ITEM_TYPES, { error: '类型只能是 lost 或 found' })),
   area: optionalQuery(z.enum(['A', 'B', 'D'], { error: '区域只能是 A、B 或 D' })),
-  categoryId: optionalQuery(z.coerce.number().int().positive('分类 ID 不合法')),
-  itemNo: optionalQuery(z.string().trim().max(40, '编号最多 40 个字符')),
+  itemNo: optionalQuery(z.string().trim().regex(/^[ABD]-\d{3,}$/i, '编号格式不正确')),
   dateFrom: optionalQuery(z.coerce.date()),
   dateTo: optionalQuery(z.coerce.date()),
   keyword: optionalQuery(z.string().trim().max(50, '关键词最多 50 个字')),
@@ -42,7 +41,7 @@ export const adminItemMatchParamsSchema = z.object({
 export const adminItemMatchDecisionSchema = z.object({ note: z.string().trim().max(500, '备注最多 500 个字').optional() });
 export const adminItemManualMatchSchema = z.object({
   targetItemId: optionalQuery(z.coerce.number().int().positive('目标记录 ID 不合法')),
-  targetItemNo: optionalQuery(z.string().trim().min(1).max(40).regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/, '目标编号格式不正确')),
+  targetItemNo: optionalQuery(z.string().trim().regex(/^[ABD]-\d{3,}$/i, '目标编号格式不正确')),
   note: z.string().trim().max(500, '备注最多 500 个字').optional(),
 }).refine((value) => value.targetItemId || value.targetItemNo, { message: '请填写目标记录 ID 或目标编号', path: ['targetItemId'] });
 
@@ -94,24 +93,6 @@ export const adminReportHandleSchema = z.object({
   action: z.enum(['offline', 'ignore'], { error: '处理方式只能是 offline 或 ignore' }),
   note: z.string().trim().max(200, '备注最多 200 个字').optional(),
 });
-
-export const adminCategoryCreateSchema = z.object({
-  name: z
-    .string({ error: '请输入分类名称' })
-    .trim()
-    .min(1, '请输入分类名称')
-    .max(30, '分类名称最多 30 个字'),
-  sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
-  enabled: z.boolean().default(true),
-});
-
-export const adminCategoryUpdateSchema = z
-  .object({
-    name: z.string().trim().min(1, '分类名称不能为空').max(30, '分类名称最多 30 个字').optional(),
-    sortOrder: z.coerce.number().int().min(0).max(9999).optional(),
-    enabled: z.boolean().optional(),
-  })
-  .refine((data) => Object.keys(data).length > 0, { message: '没有需要更新的字段' });
 
 export const adminAuditQuerySchema = z.object({
   page: pageField,

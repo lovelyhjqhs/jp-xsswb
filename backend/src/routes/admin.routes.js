@@ -4,7 +4,6 @@
 // 这样新增后台接口时不可能「忘记加管理员校验」。
 import { Router } from 'express';
 
-import * as categories from '../controllers/admin/category.admin.controller.js';
 import * as items from '../controllers/admin/item.admin.controller.js';
 import * as overview from '../controllers/admin/overview.admin.controller.js';
 import * as reports from '../controllers/admin/report.admin.controller.js';
@@ -21,8 +20,6 @@ import { validateBody, validateParams, validateQuery } from '../middlewares/vali
 import {
   adminAuditQuerySchema,
   adminBatchSchema,
-  adminCategoryCreateSchema,
-  adminCategoryUpdateSchema,
   adminIdParamSchema,
   adminItemsQuerySchema,
   adminRejectSchema,
@@ -134,17 +131,6 @@ router.post(
   validateBody(adminReportHandleSchema),
   reports.handle,
 );
-
-// ---------- 分类管理 ----------
-router.get('/categories', categories.list);
-router.post('/categories', validateBody(adminCategoryCreateSchema), categories.create);
-router.patch(
-  '/categories/:id',
-  validateParams(adminIdParamSchema),
-  validateBody(adminCategoryUpdateSchema),
-  categories.update,
-);
-router.delete('/categories/:id', validateParams(adminIdParamSchema), categories.remove);
 
 // ---------- 学号白名单 ----------
 if (process.env.NODE_ENV === 'test') {

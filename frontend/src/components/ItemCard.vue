@@ -37,8 +37,6 @@ const isResolved = computed(() => props.item.status === 'resolved');
       <p class="meta">
         <el-icon><Clock /></el-icon>
         <span>{{ relativeTime(item.createdAt) }}</span>
-        <span class="dot">·</span>
-        <span class="ellipsis">{{ item.category?.name || '未分类' }}</span>
       </p>
     </div>
   </article>

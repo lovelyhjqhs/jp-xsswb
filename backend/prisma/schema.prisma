@@ -156,20 +156,6 @@ model AdminSession {
   @@map("admin_sessions")
 }
 
-// ============ 分类 ============
-
-model Category {
-  id        Int     @id @default(autoincrement())
-  name      String  @unique @db.VarChar(30)
-  sortOrder Int     @default(0) @map("sort_order")
-  /// 停用的分类不再出现在发布页，但历史帖子仍可展示
-  enabled   Boolean @default(true)
-
-  items Item[]
-
-  @@map("categories")
-}
-
 // ============ 失物帖子 ============
 
 model Item {
@@ -179,7 +165,8 @@ model Item {
   type          ItemType
   title         String       @db.VarChar(60)
   description   String       @db.Text
-  categoryId    Int          @map("category_id")
+  /// Legacy-only compatibility column. New records leave this empty.
+  categoryId    Int?         @map("category_id")
   /// 丢失/拾取地点，如「图书馆三楼自习区」
   location      String       @db.VarChar(100)
   /// 丢失/拾取发生时间（用户自述，允许早于发布时间）
@@ -208,9 +195,6 @@ model Item {
 
   // 用户不做物理删除（只封禁），因此用 Restrict 防止误删导致帖子悬空
   user     User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  // 分类下仍有帖子时禁止删除分类，必须先把帖子迁移到其他分类
-  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-
   images        ItemImage[]
   reports       Report[]
   inquiries     LostFoundInquiry[]
@@ -231,7 +215,6 @@ model Item {
   // 列表页高频筛选/排序字段
   @@index([status])
   @@index([type])
-  @@index([categoryId])
   @@index([area])
   @@index([publicAllowed])
   @@index([createdAt])
@@ -240,7 +223,6 @@ model Item {
   @@index([userId, createdAt])
   @@index([contentFingerprint, submittedAt])
   @@index([type, area, status, happenedAt])
-  @@index([categoryId, happenedAt])
   @@map("items")
 }
 

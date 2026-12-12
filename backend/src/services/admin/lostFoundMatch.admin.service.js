@@ -12,7 +12,6 @@ const ITEM_MATCH_SELECT = {
   itemNo: true,
   type: true,
   area: true,
-  categoryId: true,
   title: true,
   description: true,
   features: true,
@@ -24,7 +23,6 @@ const ITEM_MATCH_SELECT = {
   contactType: true,
   contactValue: true,
   deletedAt: true,
-  category: { select: { id: true, name: true } },
   images: { orderBy: { sortOrder: 'asc' }, select: { id: true, url: true, sortOrder: true } },
 };
 
@@ -67,11 +65,6 @@ function calculateMatch(source, target) {
     score += 20;
     reasons.push({ code: 'area', label: `${source.area} 区域一致`, points: 20 });
   }
-  if (source.categoryId && target.categoryId && source.categoryId === target.categoryId) {
-    score += 20;
-    reasons.push({ code: 'category', label: '物品类型一致', points: 20 });
-  }
-
   const feature = overlapScore(
     tokens(`${source.title} ${source.features || source.description}`),
     tokens(`${target.title} ${target.features || target.description}`),
@@ -101,10 +94,9 @@ function calculateMatch(source, target) {
 function itemDto(item) {
   return {
     id: item.id,
-    itemNo: item.itemNo || `LF-${String(item.id).padStart(6, '0')}`,
+    itemNo: /^[ABD]-\d{3,}$/i.test(item.itemNo || '') ? item.itemNo : null,
     type: item.type,
     area: item.area,
-    category: item.category,
     title: item.title,
     description: item.description,
     features: item.features || item.description,

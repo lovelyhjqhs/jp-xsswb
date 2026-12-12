@@ -39,7 +39,6 @@ onMounted(load);
         <dl class="facts">
           <div><dt>编号</dt><dd>{{ item.itemNo || '暂无' }}</dd></div>
           <div><dt>区域</dt><dd>{{ item.area || '暂无' }} 区</dd></div>
-          <div><dt>物品类型</dt><dd>{{ item.category?.name || item.categoryName || '未分类' }}</dd></div>
           <div><dt>地点</dt><dd>{{ item.location || '暂无' }}</dd></div>
           <div><dt>时间</dt><dd>{{ formatDateTime(item.happenedAt || item.createdAt) }}</dd></div>
         </dl>
@@ -61,9 +60,10 @@ onMounted(load);
 .detail-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr); gap: 16px; padding-top: 12px; }
 
 .gallery { min-height: 380px; border: 1px solid rgba(0, 0, 0, 0.06); border-radius: 30px; background: #f5f5f7; overflow: hidden; }
-.photo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
-.photo-grid figure { margin: 0; overflow: hidden; }
-.photo-grid img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.photo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 4px; height: 100%; }
+.photo-grid figure { min-height: 0; margin: 0; overflow: hidden; }
+.photo-grid figure:only-child { grid-column: 1 / -1; }
+.photo-grid img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .gallery-empty { display: grid; place-items: center; min-height: 380px; color: var(--text-3); font-size: 14px; }
 
 .info-panel {

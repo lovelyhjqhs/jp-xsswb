@@ -44,17 +44,6 @@ export const listAdminReports = (params) => unwrap(http.get('/api/admin/reports'
 export const handleAdminReport = (id, payload) =>
   unwrap(http.post(`/api/admin/reports/${id}/handle`, payload));
 
-// ---------- 分类 ----------
-export const listAdminCategories = () => unwrap(http.get('/api/admin/categories'));
-
-export const createAdminCategory = (payload) =>
-  unwrap(http.post('/api/admin/categories', payload));
-
-export const updateAdminCategory = (id, payload) =>
-  unwrap(http.patch(`/api/admin/categories/${id}`, payload));
-
-export const deleteAdminCategory = (id) => unwrap(http.delete(`/api/admin/categories/${id}`));
-
 // ---------- 审计日志 ----------
 export const listAdminAuditLogs = (params) =>
   unwrap(http.get('/api/admin/audit-logs', { params }));
