@@ -29,7 +29,13 @@ fi
 pushd "$ROOT/backend"
 "$NPM_BIN" exec --yes --package=node@22.24.0 -- node --version
 "$NPM_BIN" exec --yes --package=node@22.24.0 -- node ../node_modules/prisma/build/index.js generate --schema ./prisma/schema.prisma
-"$NPM_BIN" exec --yes --package=node@22.24.0 -- node ../node_modules/prisma/build/index.js migrate deploy --schema ./prisma/schema.prisma
+if ! "$NPM_BIN" exec --yes --package=node@22.24.0 -- node ../node_modules/prisma/build/index.js migrate deploy --schema ./prisma/schema.prisma > "$ROOT/migration-deploy.log" 2>&1; then
+  {
+    printf 'failed at %s\n\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    sed -E 's#mysql://[^[:space:]]+#mysql://REDACTED#g' "$ROOT/migration-deploy.log" | tail -80
+  } > "$STATUS_FILE"
+  exit 1
+fi
 popd
 "$NPM_BIN" run build:frontend
 
