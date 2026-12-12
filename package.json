@@ -20,6 +20,7 @@
     "db:migrate": "npm --workspace backend run db:migrate",
     "db:deploy": "npm --workspace backend run db:deploy",
     "db:seed": "npm --workspace backend run db:seed",
+    "db:content": "node --env-file=backend/.env scripts/seed-public-content.js",
     "db:reset": "npm --workspace backend run db:reset",
     "db:studio": "npm --workspace backend run db:studio",
     "job:archive": "npm --workspace backend run job:archive",

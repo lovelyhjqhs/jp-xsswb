@@ -54,6 +54,7 @@ if ! "$NPM_BIN" exec --yes --package=node@22.24.0 -- node ../node_modules/prisma
   exit 1
 fi
 popd
+"$NPM_BIN" run db:content
 "$NPM_BIN" run build:frontend
 
 mkdir -p backend/uploads backend/private-uploads
