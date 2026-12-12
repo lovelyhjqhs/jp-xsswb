@@ -48,9 +48,8 @@ const stableFingerprint = (scope, payload) => privateHash(`${scope}:${JSON.strin
 const ipHash = (value) => (value ? privateHash(value).slice(0, 32) : null);
 
 function queryNo() {
-  // 12 个无歧义字符约 60 bit，足够防止猜测，同时方便学生抄写和口述。
-  const chars = Array.from({ length: 12 }, () => QUERY_ALPHABET[randomBytes(1)[0] & 31]).join('');
-  return `JP-${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`;
+  // 6 个无歧义字符，便于学生抄写和口述；查询接口由限流保护。
+  return Array.from({ length: 6 }, () => QUERY_ALPHABET[randomBytes(1)[0] & 31]).join('');
 }
 
 function legacyCredentialFor(key, no) {
@@ -192,6 +191,28 @@ async function usableItemCategory(categoryId) {
   return category.id;
 }
 
+async function nextItemNo(area) {
+  const areaCode = area || 'X';
+  const prefix = `${areaCode}-`;
+  const rows = await prisma.item.findMany({
+    where: { itemNo: { startsWith: prefix } },
+    select: { itemNo: true },
+  });
+  const latest = rows.reduce((max, row) => {
+    const match = new RegExp(`^${prefix}(\\d+)$`).exec(row.itemNo || '');
+    return Math.max(max, Number(match?.[1] || 0));
+  }, 0);
+  return `${prefix}${String(latest + 1).padStart(3, '0')}`;
+}
+
+function isItemNoCollision(error) {
+  if (error?.code !== 'P2002') return false;
+  const target = Array.isArray(error.meta?.target)
+    ? error.meta.target.join(',')
+    : String(error.meta?.target || '');
+  return target.includes('item_no') || target.includes('itemNo');
+}
+
 function keyAndFingerprint(body, key, scope, extra = {}) {
   assertKey(key);
   const idempotencyKeyHash = key ? sha256(key) : null;
@@ -281,17 +302,28 @@ export async function createLostFoundItem(body, files, context = {}) {
   const no = await uniqueReceipt(); const credential = no; const attachments = await saveAttachments(files);
   let item;
   try {
-    item = await prisma.item.create({
-      data: {
-        userId: null, type: body.type, title: body.title, description: body.description || body.title,
-        features: body.features || null, area: body.area || null, categoryId, location: body.location || '未填写',
-        happenedAt: body.happenedAt || new Date(), contactType: body.contactType || null, contactValue: body.contactValue || null,
-        status: 'pending', publicAllowed: false, queryNo: no, queryCredentialHash: sha256(credential),
-        idempotencyKeyHash, contentFingerprint: fingerprint, attachments,
-        queryExpiresAt: queryExpiresAt(),
-        images: { create: attachments.map((file, index) => ({ url: file.url, sortOrder: index })) },
-      }, select: { id: true, queryNo: true, status: true, queryExpiresAt: true },
-    });
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const itemNo = await nextItemNo(body.area);
+      try {
+        item = await prisma.item.create({
+          data: {
+            userId: null, type: body.type, title: body.title, description: body.description || body.title,
+            features: body.features || null, area: body.area || null, categoryId, location: body.location || '未填写',
+            happenedAt: body.happenedAt || new Date(), contactType: body.contactType || null, contactValue: body.contactValue || null,
+            itemNo,
+            status: 'pending', publicAllowed: false, queryNo: no, queryCredentialHash: sha256(credential),
+            idempotencyKeyHash, contentFingerprint: fingerprint, attachments,
+            queryExpiresAt: queryExpiresAt(),
+            images: { create: attachments.map((file, index) => ({ url: file.url, sortOrder: index })) },
+          }, select: { id: true, queryNo: true, itemNo: true, status: true, queryExpiresAt: true },
+        });
+        break;
+      } catch (error) {
+        if (isItemNoCollision(error) && attempt < 4) continue;
+        throw error;
+      }
+    }
+    if (!item) throw new ApiError(CODE.SERVER_ERROR, '暂时无法生成失物编号，请稍后重试', 500);
   } catch (error) {
     await cleanupAttachments(attachments);
     const replay = await replayAfterIdempotencyRace(error, 'item', idempotencyKeyHash, fingerprint, key, 'lost_found_item');

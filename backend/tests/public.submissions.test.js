@@ -62,14 +62,14 @@ describe('游客投稿', () => {
     }, { key: 'canteen-query-001' });
     const receipt = submitted.body.data;
 
-    expect(receipt.queryCode).toMatch(/^JP-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    expect(receipt.queryCode).toMatch(/^[A-Z2-9]{6}$/);
     expect(receipt.queryCode).toBe(receipt.queryNo);
 
     const valid = await api().post('/api/public/query/status').send({ queryCode: receipt.queryCode });
     expect(valid.status).toBe(200);
     expect(valid.body.data).toEqual(expect.objectContaining({ queryNo: receipt.queryNo, status: 'pending_review' }));
 
-    const invalidCode = await api().post('/api/public/query/status').send({ queryCode: 'JP-AAAA-BBBB-CCCC' });
+    const invalidCode = await api().post('/api/public/query/status').send({ queryCode: 'AAAAAA' });
     expect(invalidCode.status).toBe(404);
 
     const legacy = await api().post('/api/public/query/status').send({ queryNo: receipt.queryNo, queryCredential: receipt.queryCredential });
@@ -130,7 +130,7 @@ describe('游客投稿', () => {
     }, { key: 'lost-item-001' });
     expect(response.status).toBe(201);
     const saved = await prisma.item.findUnique({ where: { queryNo: response.body.data.queryNo } });
-    expect(saved).toEqual(expect.objectContaining({ userId: null, status: 'pending', publicAllowed: false }));
+    expect(saved).toEqual(expect.objectContaining({ userId: null, itemNo: 'A-001', status: 'pending', publicAllowed: false }));
     const publicList = await api().get('/api/public/lost-found').query({ keyword: '遗失校园卡' });
     expect(publicList.status).toBe(200);
     expect(publicList.body.data.list).toHaveLength(0);
@@ -152,11 +152,51 @@ describe('游客投稿', () => {
     const saved = await prisma.item.findUnique({ where: { queryNo: response.body.data.queryNo } });
     expect(saved).toEqual(expect.objectContaining({
       type: 'lost',
+      itemNo: 'X-001',
       title: '黑色雨伞，带白色贴纸',
       description: '黑色雨伞，带白色贴纸',
       location: '未填写',
     }));
     expect(saved.happenedAt).toBeInstanceOf(Date);
+  });
+
+  it('失物编号按区域和上传顺序独立递增', async () => {
+    const category = await createCategory({ name: '区域编号测试' });
+    const first = await submit('/api/public/lost-found/items', {
+      type: 'lost', title: 'B区第一件物品', area: 'B', categoryId: category.id,
+    }, { key: 'lost-item-b-001' });
+    const second = await submit('/api/public/lost-found/items', {
+      type: 'found', title: 'B区第二件物品', area: 'B', categoryId: category.id,
+    }, { key: 'lost-item-b-002' });
+    const third = await submit('/api/public/lost-found/items', {
+      type: 'lost', title: 'A区第一件物品', area: 'A', categoryId: category.id,
+    }, { key: 'lost-item-a-001' });
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    expect(third.status).toBe(201);
+    const rows = await prisma.item.findMany({
+      where: { queryNo: { in: [first.body.data.queryNo, second.body.data.queryNo, third.body.data.queryNo] } },
+      orderBy: { id: 'asc' },
+      select: { itemNo: true },
+    });
+    expect(rows.map((row) => row.itemNo)).toEqual(['B-001', 'B-002', 'A-001']);
+
+    const concurrent = await Promise.all([
+      submit('/api/public/lost-found/items', {
+        type: 'lost', title: 'B区并发物品一', area: 'B', categoryId: category.id,
+      }, { key: 'lost-item-b-concurrent-001' }),
+      submit('/api/public/lost-found/items', {
+        type: 'found', title: 'B区并发物品二', area: 'B', categoryId: category.id,
+      }, { key: 'lost-item-b-concurrent-002' }),
+    ]);
+    expect(concurrent.map((response) => response.status)).toEqual([201, 201]);
+    const concurrentRows = await prisma.item.findMany({
+      where: { queryNo: { in: concurrent.map((response) => response.body.data.queryNo) } },
+      orderBy: { itemNo: 'asc' },
+      select: { itemNo: true },
+    });
+    expect(concurrentRows.map((row) => row.itemNo)).toEqual(['B-003', 'B-004']);
   });
 
   it('附件只接受有效图片类型', async () => {

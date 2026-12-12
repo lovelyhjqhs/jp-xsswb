@@ -56,7 +56,7 @@ export const mailboxQuerySchema = z
     if (v.dateFrom && v.dateTo && v.dateFrom > v.dateTo) ctx.addIssue({ code: 'custom', path: ['dateTo'], message: '结束日期不能早于开始日期' });
   });
 
-const queryCodePattern = /^JP-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
+const queryCodePattern = /^(?:[A-HJ-NP-Z2-9]{6}|JP-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4})$/;
 
 export const queryStatusSchema = z
   .object({
@@ -67,8 +67,8 @@ export const queryStatusSchema = z
         .pipe(z.string().regex(queryCodePattern, '查询码格式不正确')),
     ),
     // 兼容旧版页面和已发出的回执。
-    queryNo: optional(z.string().trim().regex(/^JP-[A-Z0-9-]{8,29}$/, '查询编号格式不正确')),
-    queryCredential: optional(z.string().trim().min(8).max(256)),
+    queryNo: optional(z.string().trim().regex(/^(?:[A-HJ-NP-Z2-9]{6}|JP-[A-Z0-9-]{8,29})$/, '查询编号格式不正确')),
+    queryCredential: optional(z.string().trim().min(6).max(256)),
   })
   .superRefine((value, ctx) => {
     if (value.queryCode) return;

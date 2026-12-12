@@ -61,8 +61,8 @@ async function submit() {
     <section class="query-panel">
       <el-form :model="form" label-position="top" @submit.prevent="submit">
         <el-form-item v-if="!legacyMode" label="查询码" required>
-          <el-input v-model="form.queryCode" size="large" autocomplete="off" maxlength="20" placeholder="例如 JP-7K3M-9Q2D-4F8H" @blur="form.queryCode = normalizeCode(form.queryCode)" />
-          <p class="field-tip">不区分大小写，可以连同短横线一起输入。</p>
+          <el-input v-model="form.queryCode" size="large" autocomplete="off" maxlength="20" placeholder="例如 7K3M9Q" @blur="form.queryCode = normalizeCode(form.queryCode)" />
+          <p class="field-tip">新版查询码为 6 位字母数字，不区分大小写；旧版 JP 查询码仍可输入。</p>
         </el-form-item>
         <template v-else>
           <el-form-item label="旧版查询编号" required>
