@@ -29,6 +29,7 @@ fi
 pushd "$ROOT/backend"
 "$NPM_BIN" exec --yes --package=node@22.24.0 -- node --version
 "$NPM_BIN" exec --yes --package=node@22.24.0 -- node ../node_modules/prisma/build/index.js generate --schema ./prisma/schema.prisma
+"$NPM_BIN" exec --yes --package=node@22.24.0 -- node ../node_modules/prisma/build/index.js db execute --file ./prisma/recovery/remove_failed_area_item_numbers.sql --schema ./prisma/schema.prisma
 
 MIGRATION_STATUS_LOG="$ROOT/migration-status.log"
 if ! "$NPM_BIN" exec --yes --package=node@22.24.0 -- node ../node_modules/prisma/build/index.js migrate status --schema ./prisma/schema.prisma > "$MIGRATION_STATUS_LOG" 2>&1; then
