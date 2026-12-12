@@ -33,7 +33,7 @@ pushd "$ROOT/backend"
 MIGRATION_STATUS_LOG="$ROOT/migration-status.log"
 if ! "$NPM_BIN" exec --yes --package=node@22.24.0 -- node ../node_modules/prisma/build/index.js migrate status --schema ./prisma/schema.prisma > "$MIGRATION_STATUS_LOG" 2>&1; then
   if grep -Fq '20261212090000_area_item_numbers' "$MIGRATION_STATUS_LOG" && grep -Fqi 'failed' "$MIGRATION_STATUS_LOG"; then
-    "$NPM_BIN" exec --yes --package=node@22.24.0 -- node ../node_modules/prisma/build/index.js migrate resolve --rolled-back 20261212090000_area_item_numbers --schema ./prisma/schema.prisma
+    "$NPM_BIN" exec --yes --package=node@22.24.0 -- node ../node_modules/prisma/build/index.js db execute --file ./prisma/recovery/remove_failed_area_item_numbers.sql --schema ./prisma/schema.prisma
   elif grep -Fq 'have not yet been applied' "$MIGRATION_STATUS_LOG"; then
     :
   else
