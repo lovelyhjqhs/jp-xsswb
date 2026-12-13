@@ -50,6 +50,29 @@ onMounted(() => { load(1); });
     <header class="public-section-heading">
       <h1>失物招领</h1>
       <p>“你的失物，我们拾守。”丢东西是同学们日常生活中常见的困扰。学生事务部发现，原有的失物招领处缺乏长期细致的管理，且推广力度不足。为优化失物领取与管理规则，学生事务部在挹芬楼1楼西门楼梯肚处设立了新的失物招领处，让同学们知道失物有处可寻。</p>
+      <div class="area-guides" aria-label="A、B、D 区失物内容说明">
+        <article class="area-guide">
+          <span class="area-letter" aria-hidden="true">A</span>
+          <div>
+            <h2>A 区</h2>
+            <p><strong>失物内容：</strong>饭卡、学生证、身份证件、钥匙、电子产品等高价值或涉个人信息物品</p>
+          </div>
+        </article>
+        <article class="area-guide">
+          <span class="area-letter" aria-hidden="true">B</span>
+          <div>
+            <h2>B 区</h2>
+            <p><strong>失物内容：</strong>水杯、雨伞等日常用品</p>
+          </div>
+        </article>
+        <article class="area-guide">
+          <span class="area-letter" aria-hidden="true">D</span>
+          <div>
+            <h2>D 区</h2>
+            <p><strong>失物内容：</strong>书本、笔记、计算器等学习用品</p>
+          </div>
+        </article>
+      </div>
       <div class="heading-actions">
         <el-button type="primary" @click="router.push('/lost-found/found')">拾物登记</el-button>
         <el-button @click="router.push('/lost-found/report')">报失登记</el-button>
@@ -139,7 +162,13 @@ onMounted(() => { load(1); });
 .public-page { max-width: var(--content-max); }
 
 .public-section-heading > p { max-width: 820px; }
-.heading-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+.area-guides { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 980px; margin-top: 24px; }
+.area-guide { display: flex; gap: 13px; padding: 16px 17px; border: 1px solid var(--hairline); border-radius: 16px; background: var(--surface); }
+.area-letter { display: grid; flex: 0 0 42px; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-dark); font-size: 20px; font-weight: 700; letter-spacing: -0.03em; }
+.area-guide h2 { margin: 0 0 5px; font-size: 15px; font-weight: 650; letter-spacing: -0.015em; }
+.area-guide p { margin: 0; color: var(--text-2); font-size: 12px; line-height: 1.62; }
+.area-guide strong { color: var(--text); font-weight: 600; }
+.heading-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 .heading-actions :deep(.el-button + .el-button) { margin-left: 0; }
 
 .toolbar {
@@ -193,6 +222,7 @@ onMounted(() => { load(1); });
 .pagination { justify-content: center; margin: 40px 0 0; }
 
 @media (max-width: 900px) {
+  .area-guides { grid-template-columns: 1fr; max-width: 560px; }
   .filter-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filter-actions { grid-column: span 2; }
   .lost-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
