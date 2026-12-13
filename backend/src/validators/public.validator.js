@@ -137,7 +137,7 @@ export const mailboxSubmissionSchema = z.object({
   idempotencyKey,
 }).superRefine(addSignedIdentityRules);
 
-/** 游客报失/拾物登记。itemNo 由服务端生成，提交的值只作为检索线索。 */
+/** 游客报失/拾物登记。物品名称以 A-/B-/D- 编号开头时优先采用该编号，否则由服务端生成。 */
 export const lostFoundSubmissionSchema = z.object({
   type: z.enum(['lost', 'found'], { error: '类型只能是 lost 或 found' }),
   title: z.string({ error: '请输入物品名称' }).trim().min(2, '物品名称至少 2 个字').max(60, '物品名称最多 60 个字'),

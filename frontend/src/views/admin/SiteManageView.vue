@@ -159,6 +159,9 @@ async function onUpload(event) {
   try { await uploadAdminMedia(file, file.name, 'private'); ElMessage.success('图片已上传'); await loadLists(); } catch { /* interceptor handles message */ } finally { event.target.value = ''; mediaFile.value = null; }
 }
 async function restore(row) { await restoreAdminRecycleItem(row.type, row.id); ElMessage.success('已恢复'); await loadLists(); }
+function mediaPreviewUrl(item) {
+  return item.url?.startsWith('/images/') ? item.url : `/api/admin/site/media/${item.id}/file`;
+}
 function safe(action) { return Promise.resolve().then(action).catch((error) => { ElMessage.error(error.message || '操作失败'); }); }
 </script>
 
@@ -204,7 +207,7 @@ function safe(action) { return Promise.resolve().then(action).catch((error) => {
         </el-tab-pane>
         <el-tab-pane label="媒体管理" name="media">
           <label class="upload-button"><UploadFilled /> 上传图片<input type="file" accept="image/jpeg,image/png,image/webp" @change="onUpload" /></label>
-          <div class="media-grid"><figure v-for="item in media" :key="item.id" class="media-card"><img :src="`/api/admin/site/media/${item.id}/file`" :alt="item.altText" /><figcaption>{{ item.altText }}<small>{{ item.visibility }}</small></figcaption></figure></div>
+          <div class="media-grid"><figure v-for="item in media" :key="item.id" class="media-card"><img :src="mediaPreviewUrl(item)" :alt="item.altText" /><figcaption>{{ item.altText }}<small>{{ item.visibility }}</small></figcaption></figure></div>
           <EmptyState v-if="!media.length" title="暂无媒体" description="上传图片后可用于官网内容" />
         </el-tab-pane>
         <el-tab-pane label="回收站" name="recycle">

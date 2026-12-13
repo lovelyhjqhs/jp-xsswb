@@ -205,6 +205,26 @@ describe('游客投稿', () => {
     expect(concurrentRows.map((row) => row.itemNo)).toEqual(['B-003', 'B-004']);
   });
 
+  it('物品名称开头的编号优先于自动编号', async () => {
+    const first = await submit('/api/public/lost-found/items', {
+      type: 'found',
+      title: 'D-020《给青年的十二封信》人民文学出版社',
+      area: 'D',
+    }, { key: 'lost-item-manual-number-001' });
+
+    expect(first.status, JSON.stringify(first.body)).toBe(201);
+    const saved = await prisma.item.findUnique({ where: { queryNo: first.body.data.queryNo } });
+    expect(saved).toEqual(expect.objectContaining({ itemNo: 'D-020', area: 'D' }));
+
+    const duplicate = await submit('/api/public/lost-found/items', {
+      type: 'lost',
+      title: 'D020 重复编号测试',
+      area: 'D',
+    }, { key: 'lost-item-manual-number-002' });
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body.message).toContain('D-020');
+  });
+
   it('附件只接受有效图片类型', async () => {
     const response = await submit('/api/public/canteen-feedback', {
       submitMode: 'anonymous',

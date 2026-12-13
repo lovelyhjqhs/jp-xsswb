@@ -180,6 +180,14 @@ async function usableMailboxCategory(categoryId) {
   return category?.id ?? null;
 }
 
+function manualItemNoFromTitle(title) {
+  const match = /^\s*([ABD])\s*(?:[-－—]\s*)?([0-9]+)/i.exec(title || '');
+  if (!match) return null;
+  const sequence = Number(match[2]);
+  if (!Number.isSafeInteger(sequence) || sequence < 1) return null;
+  return `${match[1].toUpperCase()}-${String(sequence).padStart(3, '0')}`;
+}
+
 async function nextItemNo(area) {
   const prefix = `${area}-`;
   const rows = await prisma.item.findMany({
@@ -286,16 +294,17 @@ export async function createLostFoundItem(body, files, context = {}) {
   const replay = await existingByIdempotency('item', idempotencyKeyHash, fingerprint, key, 'lost_found_item');
   if (replay) return replay;
   await assertRecentDuplicate('item', fingerprint);
+  const manualItemNo = manualItemNoFromTitle(body.title);
   const no = await uniqueReceipt(); const credential = no; const attachments = await saveAttachments(files);
   let item;
   try {
     for (let attempt = 0; attempt < 5; attempt += 1) {
-      const itemNo = await nextItemNo(body.area);
+      const itemNo = manualItemNo || await nextItemNo(body.area);
       try {
         item = await prisma.item.create({
           data: {
             userId: null, type: body.type, title: body.title, description: body.description || body.title,
-            features: body.features || null, area: body.area || null, location: body.location || '未填写',
+            features: body.features || null, area: manualItemNo ? manualItemNo[0] : (body.area || null), location: body.location || '未填写',
             happenedAt: body.happenedAt || new Date(), contactType: body.contactType || null, contactValue: body.contactValue || null,
             itemNo,
             status: 'pending', publicAllowed: false, queryNo: no, queryCredentialHash: sha256(credential),
@@ -306,6 +315,9 @@ export async function createLostFoundItem(body, files, context = {}) {
         });
         break;
       } catch (error) {
+        if (isItemNoCollision(error) && manualItemNo) {
+          throw ApiError.conflict(`编号 ${manualItemNo} 已被使用，请修改物品名称中的编号`);
+        }
         if (isItemNoCollision(error) && attempt < 4) continue;
         throw error;
       }
