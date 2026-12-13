@@ -11,8 +11,8 @@ function privateAttachmentDto(url) {
 const TYPES = {
   canteen_feedback: { model: 'canteenFeedback', targetType: 'canteen_feedback', label: '食堂意见' },
   mailbox: { model: 'mailboxMessage', targetType: 'mailbox_message', label: '学生信箱' },
-  lost_found_inquiry: { model: 'lostFoundInquiry', targetType: 'lost_found_inquiry', label: '失物线索' },
-  lost_found_item: { model: 'item', targetType: 'item', label: '失物登记' },
+  lost_found_inquiry: { model: 'lostFoundInquiry', targetType: 'lost_found_inquiry', label: '关联物品线索' },
+  lost_found_item: { model: 'item', targetType: 'item', label: '报失/拾物登记' },
 };
 
 const ITEM_STATUS_TO_SUBMISSION = { pending: 'pending_review', open: 'approved', resolved: 'processed', cleaned: 'archived', rejected: 'rejected', offline: 'archived' };

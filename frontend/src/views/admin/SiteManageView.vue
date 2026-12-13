@@ -111,7 +111,7 @@ function availableActions(row) {
   return actionsByStatus[row.status] || [];
 }
 function reviewContent(row) {
-  return row.subject || row.content || row.message || row.title || '失物登记';
+  return row.subject || row.content || row.message || row.title || '失物记录';
 }
 function openReview(row) {
   reviewDialog.row = row;
@@ -194,7 +194,7 @@ function safe(action) { return Promise.resolve().then(action).catch((error) => {
           <EmptyState v-if="!reports.length" title="暂无月报" description="按月份创建食堂月报" />
         </el-tab-pane>
         <el-tab-pane label="游客投稿审核" name="submissions">
-          <div class="inline-form"><el-select v-model="submissionType" style="width: 190px" @change="safe(loadLists)"><el-option label="食堂意见" value="canteen_feedback" /><el-option label="学生信箱" value="mailbox" /><el-option label="失物登记" value="lost_found_item" /><el-option label="失物线索" value="lost_found_inquiry" /></el-select><el-select v-model="submissionStatus" style="width: 150px" @change="safe(loadLists)"><el-option label="待审核" value="pending_review" /><el-option label="已通过" value="approved" /><el-option label="处理中" value="processing" /><el-option label="已处理" value="processed" /><el-option label="已驳回" value="rejected" /><el-option label="已归档" value="archived" /></el-select></div>
+          <div class="inline-form"><el-select v-model="submissionType" style="width: 190px" @change="safe(loadLists)"><el-option label="食堂意见" value="canteen_feedback" /><el-option label="学生信箱" value="mailbox" /><el-option label="报失/拾物登记" value="lost_found_item" /><el-option label="关联物品线索" value="lost_found_inquiry" /></el-select><el-select v-model="submissionStatus" style="width: 150px" @change="safe(loadLists)"><el-option label="待审核" value="pending_review" /><el-option label="已通过" value="approved" /><el-option label="处理中" value="processing" /><el-option label="已处理" value="processed" /><el-option label="已驳回" value="rejected" /><el-option label="已归档" value="archived" /></el-select></div>
           <el-table :data="submissions" row-key="id" size="small">
             <el-table-column prop="queryNo" label="查询码" width="190" />
             <el-table-column label="内容" min-width="230"><template #default="{ row }">{{ reviewContent(row) }}</template></el-table-column>
