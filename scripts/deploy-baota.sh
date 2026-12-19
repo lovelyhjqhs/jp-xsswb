@@ -30,9 +30,9 @@ trap on_error ERR
 fetch_frontend_artifact() {
   local commit fetched tmp attempt
   commit="$(git rev-parse HEAD)"
-  for attempt in {1..60}; do
-    if git fetch --quiet --force origin deploy-dist:refs/remotes/origin/deploy-dist 2>/dev/null \
-      || git fetch --quiet --force https://ghfast.top/https://github.com/lovelyhjqhs/jp-xsswb.git deploy-dist:refs/remotes/origin/deploy-dist 2>/dev/null; then
+  for attempt in {1..24}; do
+    if timeout 25s git fetch --quiet --force https://ghfast.top/https://github.com/lovelyhjqhs/jp-xsswb.git deploy-dist:refs/remotes/origin/deploy-dist 2>/dev/null \
+      || timeout 25s git fetch --quiet --force origin deploy-dist:refs/remotes/origin/deploy-dist 2>/dev/null; then
       fetched="$(git show origin/deploy-dist:deploy-commit.txt 2>/dev/null || true)"
       if [[ "$fetched" == "$commit" ]]; then
         tmp="$(mktemp -d /tmp/jp-wiki-dist.XXXXXX)"
