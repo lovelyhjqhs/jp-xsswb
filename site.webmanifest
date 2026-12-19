@@ -1,0 +1,21 @@
+{
+  "name": "上海市建平中学学生事务部",
+  "short_name": "学生事务部",
+  "description": "学生事务部官网、学生信箱、食堂面对面和失物招领服务。",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f192c",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
