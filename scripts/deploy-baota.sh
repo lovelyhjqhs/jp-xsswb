@@ -9,7 +9,23 @@ export PATH="/www/server/nodejs/v26.15.0/bin:$ROOT/node_modules/.bin:/usr/local/
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=384}"
 export UV_THREADPOOL_SIZE="${UV_THREADPOOL_SIZE:-2}"
 
-exec 9>/var/lock/jp-wiki-deploy.lock
+LOCK_FILE="/var/lock/jp-wiki-deploy.lock"
+
+# A network-stalled fetch must not keep the deployment lock forever. Only kill
+# holders older than ten minutes, so healthy overlapping deployments still win.
+if [[ -e "$LOCK_FILE" ]]; then
+  for pid in $(fuser "$LOCK_FILE" 2>/dev/null || true); do
+    [[ "$pid" =~ ^[0-9]+$ ]] || continue
+    age="$(ps -o etimes= -p "$pid" 2>/dev/null | tr -d ' ')"
+    if [[ "$age" =~ ^[0-9]+$ ]] && (( age > 600 )); then
+      pkill -TERM -P "$pid" 2>/dev/null || true
+      kill -TERM "$pid" 2>/dev/null || true
+    fi
+  done
+  sleep 1
+fi
+
+exec 9>"$LOCK_FILE"
 if ! flock -n 9; then
   echo "Another JP Wiki deployment is already running; skipping this delivery."
   exit 0
