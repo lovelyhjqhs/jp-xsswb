@@ -15,7 +15,8 @@ LOCK_FILE="/var/lock/jp-wiki-deploy.lock"
 # holders older than ten minutes, so healthy overlapping deployments still win.
 if [[ -e "$LOCK_FILE" ]]; then
   for pid in $(fuser "$LOCK_FILE" 2>/dev/null || true); do
-    [[ "$pid" =~ ^[0-9]+$ ]] || continue
+    pid="${pid%%[!0-9]*}"
+    [[ -n "$pid" ]] || continue
     age="$(ps -o etimes= -p "$pid" 2>/dev/null | tr -d ' ')"
     if [[ "$age" =~ ^[0-9]+$ ]] && (( age > 600 )); then
       pkill -TERM -P "$pid" 2>/dev/null || true
