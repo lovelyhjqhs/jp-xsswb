@@ -4,7 +4,7 @@ import { Refresh, Warning } from '@element-plus/icons-vue';
 import { useRoute, useRouter } from 'vue-router';
 import { getPublicLostFound } from '../../api/public.js';
 import EmptyState from '../../components/EmptyState.vue';
-import { formatDateTime, statusText, typeText } from '../../utils/format.js';
+import { contactText, formatDateTime, statusText, typeText } from '../../utils/format.js';
 
 const route = useRoute(); const router = useRouter(); const item = ref(null); const loading = ref(true); const errorMessage = ref('');
 async function load() { loading.value = true; errorMessage.value = ''; try { item.value = await getPublicLostFound(route.params.id); } catch (error) { errorMessage.value = error.message || '失物详情加载失败'; } finally { loading.value = false; } }
@@ -41,6 +41,13 @@ onMounted(load);
           <div><dt>区域</dt><dd>{{ item.area || '暂无' }} 区</dd></div>
           <div><dt>地点</dt><dd>{{ item.location || '暂无' }}</dd></div>
           <div><dt>时间</dt><dd>{{ formatDateTime(item.happenedAt || item.createdAt) }}</dd></div>
+          <div>
+            <dt>联系方式</dt>
+            <dd v-if="item.contactValue">
+              <span v-if="item.contactType" class="contact-type">{{ contactText(item.contactType) }}：</span>{{ item.contactValue }}
+            </dd>
+            <dd v-else class="contact-empty">未提供，可提交招领线索</dd>
+          </div>
         </dl>
         <el-button type="primary" size="large" @click="router.push({ path: '/lost-found/inquiry', query: { itemId: item.id } })">提交招领线索</el-button>
       </section>
@@ -48,7 +55,6 @@ onMounted(load);
       <section class="description-panel">
         <h2>物品特征</h2>
         <p>{{ item.features || item.description || '暂无公开特征描述。' }}</p>
-        <p class="privacy-note">为保护投稿人隐私，公开页面不展示私人联系方式和管理员备注。</p>
       </section>
     </article>
   </div>
@@ -80,11 +86,12 @@ onMounted(load);
 .facts div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px; padding: 12px 0; border-top: 1px solid rgba(0, 0, 0, 0.07); font-size: 14px; }
 .facts dt { color: var(--text-3); }
 .facts dd { margin: 0; color: var(--text); word-break: break-word; }
+.facts .contact-type { color: var(--text-2); }
+.facts .contact-empty { color: var(--text-3); }
 
 .description-panel { grid-column: 1 / -1; padding: 38px; border: 1px solid rgba(0, 0, 0, 0.06); border-radius: 30px; background: #fff; }
 .description-panel h2 { margin-bottom: 16px; font-size: 30px; letter-spacing: -0.035em; }
 .description-panel p { margin: 0; white-space: pre-wrap; color: var(--text-2); font-size: 16px; line-height: 1.7; }
-.description-panel .privacy-note { margin-top: 20px; color: var(--text-3); font-size: 13px; }
 
 @media (max-width: 760px) {
   .detail-grid { grid-template-columns: 1fr; }

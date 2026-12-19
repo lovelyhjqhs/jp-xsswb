@@ -273,6 +273,7 @@ function retry() {
           </el-form-item>
           <el-form-item label="联系方式"><el-input v-model="form.contactValue" maxlength="160" autocomplete="off" placeholder="可选" /></el-form-item>
         </div>
+        <p v-if="isLost" class="field-tip">失物登记中填写的联系方式会显示在对应公开详情页；不填写时，其他人仍可提交招领线索。</p>
 
         <el-form-item v-if="!isLost" label="内容" required><el-input v-model="form.content" type="textarea" :rows="6" maxlength="2000" show-word-limit placeholder="请尽量具体描述" /></el-form-item>
 

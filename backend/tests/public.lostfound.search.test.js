@@ -58,7 +58,7 @@ afterAll(async () => {
 });
 
 describe('GET /api/public/lost-found 公开检索与筛选', () => {
-  it('只返回公开的 open 记录，隐藏已归还/清理记录并隔离敏感字段', async () => {
+  it('只返回公开的 open 记录，并公开填写过的联系方式但隐藏内部字段', async () => {
     const visible = await createPublicItem({ title: '公开校园卡', itemNo: 'A-101', status: 'open' });
     const resolved = await createPublicItem({ title: '已归还钥匙', type: 'found', categoryId: categoryKeys.id, status: 'resolved' });
     await createPublicItem({ title: '待审核卡片', status: 'pending', itemNo: 'A-102' });
@@ -74,11 +74,11 @@ describe('GET /api/public/lost-found 公开检索与筛选', () => {
     expect(response.body.data.list.map((item) => item.id)).not.toContain(resolved.id);
     expect(response.body.data.list).toHaveLength(1);
     const body = JSON.stringify(response.body);
-    expect(body).not.toContain('private-contact@example.test');
+    expect(body).toContain('private-contact@example.test');
     expect(body).not.toContain('internal rejection reason');
     for (const item of response.body.data.list) {
-      expect(item).not.toHaveProperty('contactType');
-      expect(item).not.toHaveProperty('contactValue');
+      expect(item.contactType).toBe('other');
+      expect(item.contactValue).toBe('private-contact@example.test');
       expect(item).not.toHaveProperty('rejectReason');
       expect(item).not.toHaveProperty('user');
     }
@@ -156,12 +156,13 @@ describe('GET /api/public/lost-found/:id 公开详情隔离', () => {
     expect(response.status).toBe(404);
   });
 
-  it('公开详情只返回公开 DTO，不返回联系方式和内部字段', async () => {
+  it('公开详情返回联系方式，但不返回内部字段', async () => {
     const visible = await createPublicItem({ title: '公开详情记录', itemNo: 'D-301' });
     const response = await api().get(`/api/public/lost-found/${visible.id}`);
     expect(response.status).toBe(200);
     expect(response.body.data).toEqual(expect.objectContaining({ id: visible.id, itemNo: 'D-301' }));
-    expect(response.body.data).not.toHaveProperty('contactValue');
+    expect(response.body.data.contactType).toBe('other');
+    expect(response.body.data.contactValue).toBe('private-contact@example.test');
     expect(response.body.data).not.toHaveProperty('rejectReason');
     expect(response.body.data).not.toHaveProperty('user');
   });

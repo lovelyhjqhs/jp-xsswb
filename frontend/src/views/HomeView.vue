@@ -107,7 +107,7 @@ onMounted(load);
           <div class="hero-notes" aria-label="服务特点">
             <span>无需注册浏览</span>
             <span>公开进度可查</span>
-            <span>隐私信息保护</span>
+            <span>信息核验管理</span>
           </div>
         </div>
 

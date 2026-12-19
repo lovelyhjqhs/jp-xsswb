@@ -80,7 +80,7 @@ paths:
       summary: 公开失物招领检索
       description: |
         只返回 `publicAllowed=true`、未删除且状态为 `open` 或 `resolved` 的记录。
-        联系方式、管理员内部备注、投稿人信息和审核字段不会进入响应。
+        投稿人填写过的 `contactType` / `contactValue` 会公开返回；管理员内部备注、投稿人身份和审核字段不会进入响应。
         `dateFrom`/`dateTo` 按发生时间筛选，结束日期包含当天 23:59:59。
       security: []
       parameters:
